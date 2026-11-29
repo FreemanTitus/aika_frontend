@@ -113,9 +113,6 @@ const handleLoginSubmit = async () => {
       </div>
 
       <div class="relative z-10 space-y-6 my-auto py-12">
-        <span class="inline-block bg-[#D4F53C] text-[#0A1128] font-black text-[10px] uppercase tracking-widest px-4 py-1.5 rounded-full shadow-lg">
-          Operations Portal
-        </span>
         <h2 class="text-5xl font-black leading-tight tracking-tight">
           Sign in to<br />
           <span class="text-[#D4F53C]">Aika</span>

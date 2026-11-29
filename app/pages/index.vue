@@ -22,6 +22,7 @@ definePageMeta({
 
 // Import extracted components
 import FeaturedMeals from '~/components/public/FeaturedMeals.vue'
+import FeaturedProducts from '~/components/public/FeaturedProducts.vue'
 import PopularRestaurants from '~/components/public/PopularRestaurants.vue'
 import ShopLocalStores from '~/components/public/ShopLocalStores.vue'
 
@@ -44,6 +45,8 @@ const router = useRouter()
 // STATE FOR LIVE FEED DATA & BACKEND LOADERS
 // ============================================================================
 const featuredMeals = ref<any[]>([])
+const featuredProducts = ref<any[]>([])
+const productCategories = ref<any[]>([])
 const mealCategories = ref<any[]>([])
 const restaurants = ref<any[]>([])
 const isLoadingFeed = ref(true)
@@ -195,6 +198,8 @@ const fetchHomeFeed = async () => {
       featuredMeals.value = res.featured_meals || []
       mealCategories.value = res.meal_categories || []
       restaurants.value = res.restaurants || []
+      featuredProducts.value = res.featured_products || []
+      productCategories.value = res.product_categories || []
     }
   } catch (err) {
     console.error('Failed to load marketplace home feed:', err)
@@ -353,6 +358,12 @@ onBeforeUnmount(() => {
          2. FEATURED FOODS COMPONENT
          ========================================================================= -->
     <FeaturedMeals :meals="featuredMeals" :categories="mealCategories" :loading="isLoadingFeed" />
+
+    <FeaturedProducts
+      :products="featuredProducts"
+      :categories="productCategories"
+      :loading="isLoadingFeed"
+    />
 
     <!-- =========================================================================
          3. POPULAR RESTAURANTS COMPONENT
