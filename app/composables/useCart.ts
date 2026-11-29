@@ -16,6 +16,7 @@ export interface CartItem {
 
 const cartState = ref<CartItem[]>([])
 const isInitialized = ref(false)
+const isSyncingCart = ref(false)
 
 export const useCart = () => {
   const config = useRuntimeConfig()
@@ -27,7 +28,12 @@ export const useCart = () => {
     if (!raw) return ''
     const trimmed = String(raw).trim()
     if (!trimmed) return ''
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
+    if (
+      trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('data:') ||
+      trimmed.startsWith('blob:')
+    ) {
       return trimmed
     }
     const cleanBase = String(mediaBase || '').replace(/\/+$/, '')
@@ -46,9 +52,24 @@ export const useCart = () => {
     return resolveImageUrl(raw)
   }
 
-  // Fetch cart directly from backend server
+  const extractRemoteArray = (res: any): any[] => {
+    if (Array.isArray(res)) return res
+    if (Array.isArray(res?.data)) return res.data
+    if (Array.isArray(res?.items)) return res.items
+    if (Array.isArray(res?.data?.items)) return res.data.items
+    return []
+  }
+
+  // Fetch cart directly from backend server and replace local state cleanly
   const fetchServerCart = async () => {
-    if (!authToken.value || !import.meta.client) return
+    if (!import.meta.client) return
+    if (!authToken.value) {
+      cartState.value = []
+      return
+    }
+    if (isSyncingCart.value) return
+
+    isSyncingCart.value = true
     try {
       const res: any = await $fetch(`${apiBase}/api/v1/customer/cart`, {
         headers: {
@@ -56,24 +77,29 @@ export const useCart = () => {
           Authorization: `Bearer ${authToken.value}`
         }
       })
-      const remoteItems = res?.data || res || []
-      if (Array.isArray(remoteItems)) {
-        cartState.value = remoteItems.map((item: any) => ({
-          id: item.product_id || item.id,
-          storeId: String(item.store_id || item.storeId || ''),
-          name: item.name,
-          price: Number(item.price || 0),
-          image: extractProductImage(item),
-          quantity: Number(item.quantity || 1),
-          vendorName: item.vendor_name || item.vendorName
-        }))
+
+      const remoteItems = extractRemoteArray(res)
+      cartState.value = remoteItems.map((item: any) => ({
+        id: item.product_id ?? item.id,
+        productId: item.product_id ? String(item.product_id) : undefined,
+        variantId: item.variant_id ? String(item.variant_id) : undefined,
+        storeId: String(item.store_id || item.storeId || ''),
+        name: item.name,
+        price: Number(item.price || 0),
+        image: extractProductImage(item),
+        quantity: Number(item.quantity || 1),
+        vendorName: item.vendor_name || item.vendorName
+      }))
+    } catch (e: any) {
+      if (e?.response?.status === 401) {
+        cartState.value = []
       }
-    } catch (e) {
       console.error('Failed to fetch server-side cart', e)
+    } finally {
+      isSyncingCart.value = false
     }
   }
 
-  // Initialize cart from Server API on client-side
   if (!isInitialized.value && import.meta.client) {
     if (authToken.value) {
       fetchServerCart()
@@ -96,8 +122,7 @@ export const useCart = () => {
     const productId = String(product.id)
     const resolvedImage = extractProductImage(product)
     const qty = Math.max(1, Number(quantityToAdd) || 1)
-    
-    // Optimistic local UI update
+
     const existingItem = cartState.value.find(item => String(item.id) === productId)
     if (existingItem) {
       existingItem.quantity = replaceQuantity ? qty : existingItem.quantity + qty
@@ -118,7 +143,6 @@ export const useCart = () => {
       })
     }
 
-    // Sync with backend API
     if (authToken.value && import.meta.client) {
       try {
         const targetItem = cartState.value.find(item => String(item.id) === productId)
@@ -141,7 +165,7 @@ export const useCart = () => {
         })
       } catch (e) {
         console.error('Failed to sync added item to server', e)
-        fetchServerCart() // Revert on failure
+        await fetchServerCart()
       }
     }
   }
@@ -161,7 +185,7 @@ export const useCart = () => {
         })
       } catch (e) {
         console.error('Failed to remove item from server cart', e)
-        fetchServerCart()
+        await fetchServerCart()
       }
     }
   }
@@ -193,7 +217,7 @@ export const useCart = () => {
         })
       } catch (e) {
         console.error('Failed to update quantity on server', e)
-        fetchServerCart()
+        await fetchServerCart()
       }
     }
   }
@@ -202,7 +226,7 @@ export const useCart = () => {
     const previousItems = [...cartState.value]
     cartState.value = []
 
-    if (authToken.value && import.meta.client) {
+    if (authToken.value && import.meta.client && previousItems.length > 0) {
       try {
         await Promise.all(
           previousItems.map(item =>
@@ -215,6 +239,7 @@ export const useCart = () => {
             }).catch(() => {})
           )
         )
+        await fetchServerCart()
       } catch (e) {
         console.error('Failed to clear cart on server', e)
       }
@@ -222,7 +247,7 @@ export const useCart = () => {
   }
 
   const cartTotal = computed(() => {
-    return cartState.value.reduce((total, item) => total + (item.price * item.quantity), 0)
+    return cartState.value.reduce((total, item) => total + item.price * item.quantity, 0)
   })
 
   const cartItemCount = computed(() => {
@@ -231,6 +256,7 @@ export const useCart = () => {
 
   return {
     cartItems: cartState,
+    isSyncingCart,
     addToCart,
     removeFromCart,
     updateQuantity,
