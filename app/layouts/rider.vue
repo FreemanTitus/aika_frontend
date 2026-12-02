@@ -6,6 +6,9 @@ import { LogOut, User, Settings, ShieldCheck, Map } from '@lucide/vue'
 import { useWebPush } from '~/composables/useWebPush'
 
 const { registerServiceWorker } = useWebPush()
+const { logoSrc: riderLogoSrc } = useSeasonalLogo('dark')
+
+
 onMounted(() => {
   registerServiceWorker('riders') // or 'merchants', 'customers', etc.
 })
@@ -28,7 +31,7 @@ const handleLogout = async (): Promise<void> => {
           
           <NuxtLink to="/rider/dashboard" class="flex items-center space-x-2">
              <div class="w-20 p-1">
-                 <img src="/images/logo.png" alt="Logo" class="w-full h-full object-contain">
+                 <img :src="riderLogoSrc" alt="Logo" class="w-full h-full object-contain">
               </div>
           </NuxtLink>
 

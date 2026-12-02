@@ -6,6 +6,9 @@ import { CheckCircle2, AlertCircle } from '@lucide/vue'
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase
 
+const { logoSrc: headerLogoSrc } = useSeasonalLogo('dark')
+const { logoSrc: footerLogoSrc } = useSeasonalLogo('light')
+
 const isMenuOpen = ref<boolean>(false)
 
 const toggleMenu = (): void => {
@@ -100,14 +103,15 @@ const currentYear = new Date().getFullYear()
     <header class="sticky top-0 z-50 bg-white/70 backdrop-blur-xl border-b border-white/45 shadow-xs transition-all">
       <div class="max-w-6xl mx-auto px-4 py-3.5 flex justify-between items-center">
           
-          <NuxtLink to="/" class="flex items-center space-x-2.5 group">
-              <div class="w-20 flex items-center justify-center transition-transform group-hover:scale-105 p-1">
-                 <img src="/images/logo.png" alt="Aika Logo" class="w-full h-full object-contain">
-              </div>
+          <!-- Desktop Header -->
+          <NuxtLink to="/" class="flex items-center space-x-2.5 group shrink-0">
+            <div class="w-24 sm:w-28 flex items-center justify-center transition-transform group-hover:scale-105 py-0.5">
+              <img :src="headerLogoSrc" alt="Aika Logo" class="w-full h-auto max-h-11 object-contain">
+            </div>
           </NuxtLink>
           
           <nav class="hidden md:flex space-x-8 font-black text-xs uppercase tracking-wider text-gray-600">
-              <NuxtLink to="/#how-it-works" class="hover:text-[#0A1128] transition">How it Works</NuxtLink>
+              <NuxtLink to="/about" class="hover:text-[#0A1128] transition">About Us</NuxtLink>
               <NuxtLink to="/marketplace" class="hover:text-[#0A1128] transition">Marketplace</NuxtLink>
               <NuxtLink to="/#services" class="hover:text-[#0A1128] transition">Our Services</NuxtLink>
               <NuxtLink to="/#pricing" class="hover:text-[#0A1128] transition">Pricing</NuxtLink>
@@ -155,8 +159,8 @@ const currentYear = new Date().getFullYear()
       >
           <div class="p-6 space-y-6">
               <div class="flex items-center justify-between pb-5 border-b border-gray-100/80">
-                  <div class="w-16">
-                    <img src="/images/logo.png" alt="Aika Logo" class="w-full object-contain">
+                  <div class="w-20">
+                    <img :src="headerLogoSrc" alt="Aika Logo" class="w-full h-auto object-contain">
                   </div>
                   <button @click="closeMenu" class="text-gray-400 hover:text-[#0A1128] p-1 rounded-xl bg-gray-100/50 hover:bg-gray-100 transition cursor-pointer" aria-label="Close Menu">
                       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5">
@@ -166,7 +170,7 @@ const currentYear = new Date().getFullYear()
               </div>
 
               <nav class="space-y-4 flex flex-col font-extrabold text-xs uppercase tracking-wider text-gray-700">
-                  <NuxtLink @click="closeMenu" to="/#how-it-works" class="hover:text-[#0A1128] py-1 transition">How it Works</NuxtLink>
+                  <NuxtLink @click="closeMenu" to="/about" class="hover:text-[#0A1128] py-1 transition">About Us</NuxtLink>
                   <NuxtLink @click="closeMenu" to="/marketplace" class="hover:text-[#0A1128] py-1 transition">Marketplace</NuxtLink>
                   <NuxtLink @click="closeMenu" to="/#services" class="hover:text-[#0A1128] py-1 transition">Our Services</NuxtLink>
                   <NuxtLink @click="closeMenu" to="/#pricing" class="hover:text-[#0A1128] py-1 transition">Pricing</NuxtLink>
@@ -240,8 +244,8 @@ const currentYear = new Date().getFullYear()
 
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10 text-left">
                 <div class="space-y-4">
-                    <div class="w-24">
-                        <img src="/images/logo_white.png" alt="Aika Logo" class="w-full object-contain">
+                    <div class="w-24 sm:w-28">
+                        <img :src="footerLogoSrc" alt="Aika Logo" class="w-full object-contain">
                     </div>
                     <p class="text-xs sm:text-sm text-gray-300 leading-relaxed max-w-sm font-medium">
                         Connecting individuals and localized commercial hubs to trusted, swift courier assets across Nigeria.

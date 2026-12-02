@@ -8,6 +8,7 @@ import { useVendorSocket } from '~/composables/useVendorSocket'
 import { useWebPush } from '~/composables/useWebPush'
 
 const { registerServiceWorker } = useWebPush()
+const { logoSrc: vendorLogoSrc } = useSeasonalLogo('dark')
 
 onUnmounted(() => {
   if (typeof window !== 'undefined') {
@@ -158,7 +159,7 @@ watch(approvalStatusPayload, (approval) => {
       status: rawStatus,
       isApproved,
       isRejected,
-      url: approval.url || '/vendor/profile',
+      url: approval.url || '/merchant/dashboard',
     }
   )
 })
@@ -281,14 +282,81 @@ const handleLogout = async (): Promise<void> => {
             
             <NuxtLink to="/" class="flex items-center space-x-2.5 outline-none group">
                 <div class="w-20 flex items-center justify-center transition-transform group-hover:scale-105 p-1.5">
-                    <img src="/images/logo.png" alt="Aika Logo" class="w-full h-full object-contain">
+                    <img :src="vendorLogoSrc" alt="Aika Logo" class="w-full h-full object-contain">
                 </div>
             </NuxtLink>
             
-            <div class="flex items-center space-x-4">
+            <div class="flex items-center space-x-2.5 sm:space-x-4">
                 <template v-if="isAuthenticated">
+                    <!-- Notification Bell Dropdown Hub (Visible on Mobile & Desktop) -->
+                    <div id="notification-dropdown-container" class="relative">
+                      <button
+                        @click.stop="isNotificationsOpen = !isNotificationsOpen"
+                        type="button"
+                        class="relative bg-gray-50 hover:bg-gray-100 border border-gray-200 p-2 sm:p-2.5 rounded-2xl text-gray-700 transition cursor-pointer outline-none flex items-center justify-center shadow-xs"
+                        title="Notification Center"
+                        aria-label="Notification Center"
+                      >
+                        <Bell class="w-4 h-4 text-gray-600" />
+                        <span
+                          v-if="unreadCount > 0"
+                          class="absolute -top-1 -right-1 bg-rose-500 text-white font-black text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-md animate-pulse"
+                        >
+                          {{ unreadCount }}
+                        </span>
+                      </button>
+
+                      <!-- Dropdown Tray Box -->
+                      <transition name="fade">
+                        <div
+                          v-if="isNotificationsOpen"
+                          @click.stop
+                          class="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 mt-3 sm:w-96 bg-white text-[#0A1128] rounded-[24px] shadow-2xl border border-gray-100 overflow-hidden z-50 text-left"
+                        >
+                          <div class="p-4 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                              <h3 class="text-xs font-black uppercase tracking-wider text-[#0A1128]">Notifications</h3>
+                              <span v-if="unreadCount > 0" class="bg-emerald-100 text-emerald-800 text-[9px] font-black px-2 py-0.5 rounded-full">
+                                {{ unreadCount }} new
+                              </span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                              <button @click="markAllAsRead" type="button" class="text-[10px] font-bold text-indigo-600 hover:underline bg-transparent border-0 cursor-pointer">
+                                Mark read
+                              </button>
+                              <span class="text-gray-300">|</span>
+                              <button @click="clearHistory" type="button" class="text-[10px] font-bold text-gray-400 hover:text-rose-600 bg-transparent border-0 cursor-pointer">
+                                Clear
+                              </button>
+                            </div>
+                          </div>
+
+                          <div class="max-h-80 overflow-y-auto divide-y divide-gray-50">
+                            <div v-if="allNotificationHistory.length === 0" class="p-8 text-center text-gray-400 text-xs font-bold uppercase tracking-wider">
+                              No notifications recorded.
+                            </div>
+                            <div
+                              v-for="item in allNotificationHistory"
+                              :key="item.id"
+                              :class="{ 'bg-gray-50/60': item.read }"
+                              class="p-4 hover:bg-gray-50 transition space-y-1"
+                            >
+                              <div class="flex justify-between items-start">
+                                <span class="text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider border bg-emerald-50 text-emerald-700 border-emerald-100">
+                                  {{ item.type }}
+                                </span>
+                                <span class="text-[10px] text-gray-400 font-mono">{{ item.timestamp }}</span>
+                              </div>
+                              <p class="text-xs text-gray-700 font-semibold leading-relaxed pt-1" v-html="safeNotificationHtml(item.message)"></p>
+                            </div>
+                          </div>
+                        </div>
+                      </transition>
+                    </div>
+
+                    <!-- Desktop-only status, profile ID, and logout -->
                     <div class="hidden md:flex items-center space-x-3">
-                        <span 
+                        <span
                           :class="isConnected ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-100'"
                           class="text-[10px] font-black px-2.5 py-1.5 rounded-lg border flex items-center gap-1.5 transition-all duration-300 uppercase tracking-wider"
                         >
@@ -296,68 +364,10 @@ const handleLogout = async (): Promise<void> => {
                           {{ isConnected ? 'Live Connection' : 'Offline Engine' }}
                         </span>
 
-                        <!-- Notification Bell Dropdown Hub -->
-                        <div id="notification-dropdown-container" class="relative">
-                          <button 
-                            @click="isNotificationsOpen = !isNotificationsOpen"
-                            type="button"
-                            class="relative bg-gray-50 hover:bg-gray-100 border border-gray-200 p-2.5 rounded-2xl text-gray-700 transition cursor-pointer outline-none flex items-center justify-center shadow-xs"
-                            title="Notification Center"
-                          >
-                            <Bell class="w-4 h-4 text-gray-600" />
-                            <span v-if="unreadCount > 0" class="absolute -top-1 -right-1 bg-rose-500 text-white font-black text-[9px] w-4 h-4 rounded-full flex items-center justify-center shadow-md animate-pulse">
-                              {{ unreadCount }}
-                            </span>
-                          </button>
-
-                          <!-- Dropdown Tray Box -->
-                          <transition name="fade">
-                            <div v-if="isNotificationsOpen" class="absolute right-0 mt-3 w-80 sm:w-96 bg-white text-[#0A1128] rounded-[24px] shadow-2xl border border-gray-100 overflow-hidden z-50 text-left">
-                              <div class="p-4 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
-                                <div class="flex items-center space-x-2">
-                                  <h3 class="text-xs font-black uppercase tracking-wider text-[#0A1128]">Notifications</h3>
-                                  <span v-if="unreadCount > 0" class="bg-emerald-100 text-emerald-800 text-[9px] font-black px-2 py-0.5 rounded-full">
-                                    {{ unreadCount }} new
-                                  </span>
-                                </div>
-                                <div class="flex items-center space-x-2">
-                                  <button @click="markAllAsRead" class="text-[10px] font-bold text-indigo-600 hover:underline bg-transparent border-0 cursor-pointer">
-                                    Mark read
-                                  </button>
-                                  <span class="text-gray-300">|</span>
-                                  <button @click="clearHistory" class="text-[10px] font-bold text-gray-400 hover:text-rose-600 bg-transparent border-0 cursor-pointer">
-                                    Clear
-                                  </button>
-                                </div>
-                              </div>
-
-                              <div class="max-h-80 overflow-y-auto divide-y divide-gray-50">
-                                <div v-if="allNotificationHistory.length === 0" class="p-8 text-center text-gray-400 text-xs font-bold uppercase tracking-wider">
-                                  No notifications recorded.
-                                </div>
-                                <div 
-                                  v-for="item in allNotificationHistory" 
-                                  :key="item.id" 
-                                  :class="{ 'bg-gray-50/60': item.read }"
-                                  class="p-4 hover:bg-gray-50 transition space-y-1"
-                                >
-                                  <div class="flex justify-between items-start">
-                                    <span class="text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider border bg-emerald-50 text-emerald-700 border-emerald-100">
-                                      {{ item.type }}
-                                    </span>
-                                    <span class="text-[10px] text-gray-400 font-mono">{{ item.timestamp }}</span>
-                                  </div>
-                                  <p class="text-xs text-gray-700 font-semibold leading-relaxed pt-1" v-html="safeNotificationHtml(item.message)"></p>
-                                </div>
-                              </div>
-                            </div>
-                          </transition>
-                        </div>
-
                         <span class="text-[11px] bg-gray-50 text-gray-500 font-extrabold px-3 py-2 rounded-xl border border-gray-100 tracking-wider font-mono">
                             ID: {{ profileId || "WF-PENDING" }}
                         </span>
-                        <button 
+                        <button
                           @click="handleLogout"
                           type="button"
                           class="bg-[#0A1128] hover:bg-[#84cc16] text-white hover:text-[#0A1128] text-xs font-black px-5 py-2.5 rounded-xl transition duration-200 shadow-md border-0 outline-none cursor-pointer"
@@ -377,10 +387,10 @@ const handleLogout = async (): Promise<void> => {
                     </div>
                 </template>
 
-                <button 
-                  @click="isSidebarMenuDrawerOpen = true" 
+                <button
+                  @click="isSidebarMenuDrawerOpen = true"
                   type="button"
-                  class="md:hidden text-[#0A1128] p-2 rounded-xl hover:bg-gray-50 transition border-0 outline-none cursor-pointer flex items-center justify-center" 
+                  class="md:hidden text-[#0A1128] p-2 rounded-xl hover:bg-gray-50 transition border-0 outline-none cursor-pointer flex items-center justify-center"
                   aria-label="Toggle Menu"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">

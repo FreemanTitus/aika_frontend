@@ -5,6 +5,9 @@ import { useCookie, useRouter, useRoute } from '#app'
 import { ShoppingCart, Plus, Minus, X, ArrowRight, UtensilsCrossed, LogOut } from '@lucide/vue'
 import { useCart } from '~/composables/useCart'
 
+
+const { logoSrc: logoSrc } = useSeasonalLogo('light')
+
 const router = useRouter()
 const route = useRoute()
 
@@ -132,7 +135,7 @@ const dashboardRoute = computed(() => {
         <!-- BRAND LOGO LINK -->
         <NuxtLink to="/marketplace" class="flex items-center space-x-2.5 group shrink-0">
           <div class="w-20 h-9 flex items-center justify-center transition-transform group-hover:scale-105">
-            <img src="/images/logo.png" alt="Aika Logo" class="w-full h-full object-contain" />
+            <img :src="logoSrc" alt="Aika Logo" class="w-full h-full object-contain" />
           </div>
         </NuxtLink>
 

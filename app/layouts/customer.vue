@@ -27,6 +27,7 @@ import SupportChatWidget from '~/components/SupportChatWidget.vue'
 
 
 const { registerServiceWorker } = useWebPush()
+const { logoSrc: logoSrc } = useSeasonalLogo('dark')
 
 const isMenuOpen = ref<boolean>(false)
 const isNotificationsOpen = ref<boolean>(false)
@@ -187,7 +188,7 @@ const customerNavigation = [
       <div class="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
         <NuxtLink to="/marketplace" class="brand-link group flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#B8DC2F]">
           <span class="flex h-11 w-[112px] items-center justify-center">
-            <img src="/images/logo.png" alt="Aika Logo" class="max-h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]">
+            <img :src="logoSrc" alt="Aika Logo" class="max-h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]">
           </span>
         </NuxtLink>
 

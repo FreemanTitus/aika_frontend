@@ -16,8 +16,7 @@ const router = useRouter()
 const route = useRoute()
 
 const isSecureContext = import.meta.client
-  ? window.location.protocol === 'https:'
-  : process.env.NODE_ENV === 'production'
+  ? window.location.protocol === 'https:' : process.env.NODE_ENV === 'production'
 
 const authToken      = useCookie('auth_token', { maxAge: 60 * 60 * 24 * 7, sameSite: 'lax', secure: isSecureContext })
 const userRole       = useCookie('user_role')

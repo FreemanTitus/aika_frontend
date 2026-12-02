@@ -6,6 +6,9 @@ import { Menu, X, ShieldCheck, LogOut, LayoutDashboard, Store, Users, Bike, Bell
 import { useWebPush } from '~/composables/useWebPush'
 
 const { registerServiceWorker } = useWebPush()
+const { logoSrc: staffLogoSrc } = useSeasonalLogo('light')
+
+
 onMounted(() => {
   registerServiceWorker('riders') // or 'merchants', 'customers', etc.
 })
@@ -34,7 +37,7 @@ const handleLogout = async (): Promise<void> => {
         <!-- Left: Brand Logo & Title -->
         <NuxtLink to="/agent/dashboard" class="flex items-center space-x-3.5 outline-none group">
           <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-white/15 to-white/5 flex items-center justify-center text-white shadow-inner border border-white/10 overflow-hidden p-2 group-hover:scale-105 transition duration-300">
-            <img src="/images/logo.png" alt="Aika Logo" class="w-full h-full object-contain">
+            <img :src="staffLogoSrc" alt="Aika Logo" class="w-full h-full object-contain">
           </div>
           <div>
             <div class="flex items-center space-x-2">

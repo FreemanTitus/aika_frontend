@@ -2,11 +2,17 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useCookie, useRouter } from '#app'
-import { Menu, X, MapPin, LogOut, LayoutDashboard, Store, Users, Bike, Bell, Layers, ShieldAlert, Activity, Megaphone, Navigation, MessageSquare, HelpCircle, Mail, ChevronDown, CheckCheck, Settings, Gift } from '@lucide/vue'
+import { Menu, X, MapPin, LogOut, 
+  LayoutDashboard, Store, Users, Bike, 
+  Bell, Layers, ShieldAlert, Activity, Megaphone, 
+  Navigation, MessageSquare, HelpCircle, Mail, ChevronDown, 
+  CheckCheck, Settings, Gift, Briefcase
+} from '@lucide/vue'
 import { useAdminSocket } from '~/composables/useAdminSocket'
 import { useWebPush } from '~/composables/useWebPush'
 
 const { registerServiceWorker } = useWebPush()
+const { logoSrc: adminLogoSrc } = useSeasonalLogo('light')
 
 const isSidebarOpen = ref<boolean>(false)
 const isNotificationsOpen = ref<boolean>(false)
@@ -137,8 +143,8 @@ const handleLogout = async (): Promise<void> => {
         
         <!-- Left: Brand Logo & Title -->
         <NuxtLink to="/admin/dashboard" class="flex items-center space-x-3.5 outline-none group">
-          <div class="w-20 flex items-center justify-center transition-transform group-hover:scale-105 p-1.5">
-            <img src="/images/logo_white.png" alt="Aika Logo" class="w-full h-full object-contain">
+          <div class="w-24 sm:w-28 flex items-center justify-center transition-transform group-hover:scale-105 py-1">
+            <img :src="adminLogoSrc" alt="Aika Logo" class="w-full h-auto max-h-11 object-contain">
           </div>
           <div>
             <div class="flex items-center space-x-2">
@@ -350,6 +356,9 @@ const handleLogout = async (): Promise<void> => {
                     <NuxtLink to="/admin/newsletter" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
                       <Mail class="w-4 h-4 text-gray-400" /> Newsletter
                     </NuxtLink>
+                    <NuxtLink to="/admin/careers" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
+                      <Briefcase class="w-4 h-4 text-gray-400" /> Career Waitlist
+                    </NuxtLink>
                     <NuxtLink to="/admin/marketing" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
                       <Megaphone class="w-4 h-4 text-gray-400" /> Marketing &amp; Promos
                     </NuxtLink>
@@ -470,6 +479,9 @@ const handleLogout = async (): Promise<void> => {
               </NuxtLink>
               <NuxtLink to="/admin/newsletter" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
                 <Mail class="w-4 h-4 text-gray-400" /> Newsletter
+              </NuxtLink>
+              <NuxtLink to="/admin/careers" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
+                <Briefcase class="w-4 h-4 text-gray-400" /> Career Waitlist
               </NuxtLink>
               <NuxtLink to="/admin/marketing" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
                 <Megaphone class="w-4 h-4 text-gray-400" /> Marketing &amp; Promos
