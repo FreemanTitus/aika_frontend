@@ -6,7 +6,7 @@ import { ShoppingCart, Plus, Minus, X, ArrowRight, UtensilsCrossed, LogOut } fro
 import { useCart } from '~/composables/useCart'
 
 
-const { logoSrc: logoSrc } = useSeasonalLogo('light')
+const { logoSrc: logoSrc } = useSeasonalLogo('dark')
 
 const router = useRouter()
 const route = useRoute()

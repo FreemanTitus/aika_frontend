@@ -1,4 +1,4 @@
-// composables/useSeasonalLogo.ts (or inside your layout/component)
+// composables/useSeasonalLogo.ts
 export function useSeasonalLogo(variant: 'dark' | 'light' = 'dark') {
   const isDecember = computed(() => new Date().getMonth() === 11) // Dec 1 - Dec 31
 
