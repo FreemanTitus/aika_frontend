@@ -1,7 +1,7 @@
 <!-- components/RiderLocationTracker.vue -->
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import { MapPin, AlertTriangle } from '@lucide/vue'
+import { ref, onMounted } from 'vue'
+import { MapPin, AlertTriangle, Loader2 } from '@lucide/vue'
 import { useRiderTracker } from '~/composables/useRiderTracker'
 
 const emit = defineEmits<{
@@ -18,15 +18,26 @@ const {
   checkInitialStatus,
 } = useRiderTracker()
 
+const isUpdating = ref(false)
+
 const handleGoOnline = () => {
+  if (isUpdating.value) return
+  isUpdating.value = true
   startTracking(false, (status, hubName) => {
+    isUpdating.value = false
     emit('status-changed', status, hubName)
   })
 }
 
 const handleGoOffline = async () => {
-  await stopTracking()
-  emit('status-changed', 'offline', assignedHub.value)
+  if (isUpdating.value) return
+  isUpdating.value = true
+  try {
+    await stopTracking()
+    emit('status-changed', 'offline', assignedHub.value)
+  } finally {
+    isUpdating.value = false
+  }
 }
 
 onMounted(() => {
@@ -40,7 +51,17 @@ onMounted(() => {
   <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm text-left space-y-4">
     <div class="flex items-center justify-between gap-3">
       <div class="min-w-0">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="h-2.5 w-2.5 rounded-full shrink-0"
+            :class="
+              coverageError
+                ? 'bg-rose-500'
+                : isTracking
+                  ? 'bg-emerald-500 animate-pulse'
+                  : 'bg-slate-300'
+            "
+          />
           <h3 class="text-xs font-black text-gray-900 uppercase tracking-wider">Live Location</h3>
           <span
             v-if="assignedHub"
@@ -49,7 +70,8 @@ onMounted(() => {
             <MapPin class="w-3 h-3" /> {{ assignedHub }}
           </span>
         </div>
-        <p class="text-xs text-gray-500 font-medium mt-1 truncate">
+
+        <p class="text-xs text-gray-500 font-medium mt-1.5 truncate">
           Status:
           <span
             :class="coverageError ? 'text-rose-600' : isTracking ? 'text-emerald-600' : 'text-indigo-600'"
@@ -63,18 +85,23 @@ onMounted(() => {
       <button
         v-if="!isTracking"
         type="button"
+        :disabled="isUpdating"
         @click="handleGoOnline"
-        class="shrink-0 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer shadow-md border-0 outline-none"
+        class="shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer shadow-md border-0 outline-none"
       >
-        Go Online
+        <Loader2 v-if="isUpdating" class="w-3.5 h-3.5 animate-spin" />
+        <span>Go Online</span>
       </button>
+
       <button
         v-else
         type="button"
+        :disabled="isUpdating"
         @click="handleGoOffline"
-        class="shrink-0 px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer shadow-md border-0 outline-none"
+        class="shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer shadow-md border-0 outline-none"
       >
-        Go Offline
+        <Loader2 v-if="isUpdating" class="w-3.5 h-3.5 animate-spin" />
+        <span>Go Offline</span>
       </button>
     </div>
 

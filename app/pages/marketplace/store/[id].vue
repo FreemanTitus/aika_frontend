@@ -19,7 +19,8 @@ import {
   X,
   Plus,
   Minus,
-  Trash2
+  Trash2,
+  Truck
 } from '@lucide/vue'
 import { useCart } from '~/composables/useCart'
 import VendorRecommendations from '~/components/VendorRecommendations.vue'
@@ -109,11 +110,20 @@ const fetchStoreData = async () => {
     })
 
     const rawData = res?.data || {}
+    const isRestaurant = String(rawData.business_type || '').toLowerCase() === 'restaurant'
+
     storePayload.value = {
       vendor_id: rawData.vendor_id,
       company_name: rawData.company_name,
       business_type: rawData.business_type,
       base_location: rawData.base_location,
+      same_region_delivery_time: rawData.same_region_delivery_time || '15 - 30 mins',
+      inter_region_delivery_time: isRestaurant ? null : (rawData.inter_region_delivery_time || null),
+      supports_inter_region_delivery:
+        rawData.supports_inter_region_delivery !== undefined
+          ? Boolean(rawData.supports_inter_region_delivery)
+          : !isRestaurant,
+      estimated_delivery_time: rawData.estimated_delivery_time || rawData.same_region_delivery_time || '15 - 30 mins',
       rating: rawData.rating !== undefined && rawData.rating !== null ? rawData.rating : 0.0,
       review_count: rawData.review_count || 0,
       is_currently_open: rawData.is_currently_open,
@@ -162,6 +172,15 @@ const displayRating = computed(() => {
   const rawRating = storePayload.value?.rating
   const parsed = parseFloat(rawRating as any)
   return isNaN(parsed) ? '0.0' : parsed.toFixed(1)
+})
+
+const sameRegionTime = computed(() => {
+  return String(storePayload.value?.same_region_delivery_time || '15 - 30 mins').trim()
+})
+
+const interRegionTime = computed(() => {
+  if (!storePayload.value?.supports_inter_region_delivery) return ''
+  return String(storePayload.value?.inter_region_delivery_time || '').trim()
 })
 
 // Unified category list for sidebar (desktop) and chips (mobile)
@@ -340,19 +359,34 @@ const goToCheckout = () => {
             </span>
           </div>
 
-          <!-- Bottom Store Name, Location & Rating Overlay -->
+          <!-- Bottom Store Name, Location, Delivery Windows & Rating Overlay -->
           <div class="relative z-10 mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div class="min-w-0 space-y-1.5">
+            <div class="min-w-0 space-y-2">
               <h1 class="text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
                 {{ storePayload.company_name || 'AiKA Partner' }}
               </h1>
               <p v-if="storePayload.storefront_meta?.tagline" class="text-xs font-semibold text-[#D4F53C] sm:text-sm">
                 "{{ storePayload.storefront_meta.tagline }}"
               </p>
-              <p class="flex items-center gap-1.5 text-xs font-semibold text-gray-200">
-                <MapPin class="h-4 w-4 shrink-0 text-[#D4F53C]" />
-                {{ storePayload.base_location || 'Operational Grid Hub Depot' }}
-              </p>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-gray-200">
+                <span class="inline-flex items-center gap-1.5">
+                  <MapPin class="h-4 w-4 shrink-0 text-[#D4F53C]" />
+                  {{ storePayload.base_location || 'Operational Grid Hub Depot' }}
+                </span>
+
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-xs">
+                  <Clock class="h-3.5 w-3.5 shrink-0 text-[#D4F53C]" />
+                  <span>Same Region: {{ sameRegionTime }}</span>
+                </span>
+
+                <span
+                  v-if="interRegionTime"
+                  class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-xs"
+                >
+                  <Truck class="h-3.5 w-3.5 shrink-0 text-[#D4F53C]" />
+                  <span>Outside Region: {{ interRegionTime }}</span>
+                </span>
+              </div>
             </div>
 
             <button

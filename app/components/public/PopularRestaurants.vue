@@ -12,6 +12,14 @@ defineProps({
     default: false
   }
 })
+
+const getDeliveryLabel = (rest: any): string => {
+  const raw =
+    rest?.estimated_delivery_time ??
+    rest?.same_region_delivery_time ??
+    (rest?.prep_minutes ? `${rest.prep_minutes}m` : '15 - 30 mins')
+  return String(raw).trim()
+}
 </script>
 
 <template>
@@ -34,8 +42,37 @@ defineProps({
         </NuxtLink>
       </div>
 
+      <!-- Shimmer Loading State -->
+      <div
+        v-if="loading && restaurants.length === 0"
+        class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6"
+        aria-busy="true"
+        aria-label="Loading popular restaurants"
+      >
+        <div
+          v-for="n in 4"
+          :key="n"
+          class="rounded-2xl sm:rounded-[28px] border border-gray-100 bg-white overflow-hidden shadow-xs flex flex-col justify-between"
+        >
+          <div>
+            <div class="shimmer h-32 sm:h-44 w-full"></div>
+            <div class="p-3 sm:p-5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="shimmer h-4 sm:h-5 w-2/3 rounded-md"></div>
+                <div class="shimmer h-4 w-10 rounded-md"></div>
+              </div>
+              <div class="shimmer h-3 w-3/4 rounded-md"></div>
+            </div>
+          </div>
+          <div class="px-3 pb-3 pt-2 sm:px-5 sm:pb-5 sm:pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+            <div class="shimmer h-3.5 w-16 rounded-md"></div>
+            <div class="shimmer h-3.5 w-14 rounded-md"></div>
+          </div>
+        </div>
+      </div>
+
       <!-- Empty State Check -->
-      <div v-if="restaurants.length === 0" class="text-center py-12 bg-gray-50 rounded-3xl border border-gray-100">
+      <div v-else-if="restaurants.length === 0" class="text-center py-12 bg-gray-50 rounded-3xl border border-gray-100">
         <p class="text-sm font-bold text-gray-400">No active restaurants available right now.</p>
       </div>
 
@@ -71,23 +108,27 @@ defineProps({
                 <div class="flex items-center justify-between gap-1 sm:gap-2">
                   <h3 class="text-xs sm:text-base font-black text-[#0A1128] truncate">{{ rest.name }}</h3>
                   <span class="inline-flex items-center gap-0.5 sm:gap-1 text-[10px] sm:text-xs font-black bg-amber-50 text-amber-700 px-1.5 py-0.5 sm:px-2 rounded-md sm:rounded-lg shrink-0">
-                    <Star class="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-amber-400 text-amber-400" /> {{ rest.rating.toFixed(1) }}
+                    <Star class="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-amber-400 text-amber-400" /> {{ Number(rest.rating || 0).toFixed(1) }}
                   </span>
                 </div>
                 <p class="text-[10px] sm:text-xs text-gray-500 font-medium mt-0.5 sm:mt-1 truncate">
-                  {{ rest.tags.join(' • ') || 'Restaurant • Meals' }}
+                  {{ rest.tags?.join(' • ') || 'Restaurant • Meals' }}
                 </p>
               </div>
             </div>
           </div>
 
-          <div class="px-3 pb-3 pt-2 sm:px-5 sm:pb-5 sm:pt-3 border-t border-gray-100 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-bold text-gray-500">
-            <span class="inline-flex items-center gap-1 shrink-0">
-              <Clock class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#0A1128]" /> {{ rest.prep_minutes }}m
+          <div class="px-3 pb-3 pt-2 sm:px-5 sm:pb-5 sm:pt-3 border-t border-gray-100 flex items-center justify-between gap-1.5 text-[10px] sm:text-[11px] font-bold text-gray-500">
+            <span
+              :title="`Estimated delivery: ${getDeliveryLabel(rest)}`"
+              class="inline-flex items-center gap-1 min-w-0 truncate"
+            >
+              <Clock class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#0A1128] shrink-0" />
+              <span class="truncate">{{ getDeliveryLabel(rest) }}</span>
             </span>
-            <span class="truncate">
+            <span class="shrink-0 truncate">
               <span class="hidden sm:inline">Delivery: </span>
-              <strong class="text-[#0A1128]">₦{{ rest.delivery_fee.toLocaleString() }}</strong>
+              <strong class="text-[#0A1128]">₦{{ Number(rest.delivery_fee || 0).toLocaleString() }}</strong>
             </span>
           </div>
         </NuxtLink>
@@ -95,3 +136,18 @@ defineProps({
     </div>
   </section>
 </template>
+
+<style scoped>
+.shimmer {
+  background: linear-gradient(90deg, #eef0f3 25%, #f8f9fb 50%, #eef0f3 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer { animation: none; }
+}
+</style>

@@ -59,6 +59,8 @@ const form = ref({
   phone_number: '',
   opening_time: '08:00',
   closing_time: '22:00',
+  same_region_delivery_time: '15 - 30 mins',
+  inter_region_delivery_time: '',
   base_location_id: '' as string | number,
   street_address: '',
 
@@ -86,6 +88,7 @@ watch(isRestaurant, (restaurant) => {
   if (restaurant) {
     form.value.fulfillment_type = 'platform'
     form.value.self_delivery_fee = 0
+    form.value.inter_region_delivery_time = ''
   }
 })
 
@@ -184,7 +187,6 @@ onMounted(async () => {
   }
 
   try {
-    // Fetch locations first so the dropdown arrays are populated
     await fetchLocations()
 
     const [profileRes, _] = await Promise.all([
@@ -201,19 +203,16 @@ onMounted(async () => {
       form.value.ecommerce_sub_category = profile.ecommerce_sub_category || ''
       form.value.phone_number = profile.phone_number || ''
 
-      // Assign the numeric base location ID returned by the API
       form.value.base_location_id = profile.base_location || ''
       form.value.street_address = profile.street_address || ''
       form.value.latitude = profile.latitude ?? null
       form.value.longitude = profile.longitude ?? null
 
-      // Pre-select state automatically using the fetched base_location ID
       if (form.value.base_location_id && availableLocations.value.length > 0) {
         const matchingLoc = availableLocations.value.find(loc => String(loc.id) === String(form.value.base_location_id))
         if (matchingLoc) {
           selectedState.value = matchingLoc.state_name
 
-          // Seed coordinates from the selected CoverageArea if none are saved yet
           if (!hasExistingCoordinates.value) {
             const hubCoords = getHubCoordinates(matchingLoc)
             if (hubCoords) {
@@ -227,6 +226,12 @@ onMounted(async () => {
       if (profile.opening_time) form.value.opening_time = profile.opening_time.substring(0, 5)
       if (profile.closing_time) form.value.closing_time = profile.closing_time.substring(0, 5)
 
+      form.value.same_region_delivery_time = profile.same_region_delivery_time || '15 - 30 mins'
+      form.value.inter_region_delivery_time =
+        String(profile.business_type || '').toLowerCase() === 'restaurant'
+          ? ''
+          : (profile.inter_region_delivery_time || '')
+
       form.value.tagline = profile.tagline || ''
       form.value.brand_bio = profile.brand_bio || ''
       form.value.instagram_handle = profile.instagram_handle || ''
@@ -239,6 +244,7 @@ onMounted(async () => {
       if (isRestaurant.value) {
         form.value.fulfillment_type = 'platform'
         form.value.self_delivery_fee = 0
+        form.value.inter_region_delivery_time = ''
       }
 
       if (profile.hero_image) {
@@ -319,11 +325,12 @@ const handleProfileSubmission = async () => {
 
   const effectiveFulfillmentType = isRestaurant.value ? 'platform' : form.value.fulfillment_type
   const effectiveSelfDeliveryFee = Math.max(0, Number(form.value.self_delivery_fee) || 0)
+  const effectiveSameRegionTime = form.value.same_region_delivery_time.trim() || '15 - 30 mins'
+  const effectiveInterRegionTime = isRestaurant.value ? '' : form.value.inter_region_delivery_time.trim()
 
   isSubmitting.value = true
   serverError.value = null
 
-  // Ensure coordinates are resolved from the selected CoverageArea if missing
   if (!hasExistingCoordinates.value && activeHubSummary.value) {
     const hubCoords = getHubCoordinates(activeHubSummary.value)
     if (hubCoords) {
@@ -339,10 +346,10 @@ const handleProfileSubmission = async () => {
   formData.append('phone_number', form.value.phone_number.trim())
   formData.append('opening_time', form.value.opening_time)
   formData.append('closing_time', form.value.closing_time)
+  formData.append('same_region_delivery_time', effectiveSameRegionTime)
+  formData.append('inter_region_delivery_time', effectiveInterRegionTime)
 
-  // Ensure base_location is appended with the correct key expected by the schema
   formData.append('base_location', String(form.value.base_location_id))
-
   formData.append('street_address', form.value.street_address.trim())
 
   if (form.value.latitude !== null) formData.append('latitude', String(form.value.latitude))
@@ -491,18 +498,51 @@ const handleProfileSubmission = async () => {
             </select>
           </div>
 
-          <!-- FULFILLMENT PREFERENCE CONFIGURATION -->
+          <!-- FULFILLMENT PREFERENCE & ESTIMATED DELIVERY TIMES -->
           <div class="bg-gray-50 border border-gray-100 p-5 sm:p-6 rounded-2xl space-y-4">
             <h3 class="text-xs font-black uppercase tracking-wider text-[#0A1128] border-b border-gray-200/60 pb-2.5 flex items-center space-x-2">
               <Truck class="w-4 h-4 text-amber-600" />
-              <span>Logistics &amp; Delivery Preference Policy</span>
+              <span>Logistics, Delivery Preference &amp; Estimated Times</span>
             </h3>
 
             <p v-if="isRestaurant" class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 font-semibold">
-              Restaurants are delivered by Aika platform riders only.
+              Restaurants are delivered by Aika platform riders and can only set delivery times within the same region.
             </p>
 
-            <div class="space-y-3">
+            <!-- Estimated Delivery Windows -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label class="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
+                  Within Same Region Delivery Time
+                </label>
+                <input
+                  v-model="form.same_region_delivery_time"
+                  type="text"
+                  placeholder="e.g., 10 - 20 mins"
+                  class="w-full bg-white border border-gray-200/80 rounded-xl px-4 py-2.5 text-xs font-bold text-[#0A1128] focus:outline-none focus:border-[#0A1128]"
+                />
+                <p class="text-[10px] text-gray-400 font-medium">
+                  Shown to buyers in your same region (e.g., <span class="font-mono">10 - 20 mins</span>).
+                </p>
+              </div>
+
+              <div v-if="!isRestaurant" class="space-y-1.5">
+                <label class="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
+                  Outside Region Delivery Time
+                </label>
+                <input
+                  v-model="form.inter_region_delivery_time"
+                  type="text"
+                  placeholder="e.g., 4 - 5 days"
+                  class="w-full bg-white border border-gray-200/80 rounded-xl px-4 py-2.5 text-xs font-bold text-[#0A1128] focus:outline-none focus:border-[#0A1128]"
+                />
+                <p class="text-[10px] text-gray-400 font-medium">
+                  Shown to buyers outside your region (e.g., <span class="font-mono">4 - 5 days</span>).
+                </p>
+              </div>
+            </div>
+
+            <div class="space-y-3 pt-1">
               <label class="flex items-start space-x-3 p-3.5 bg-white border border-gray-200/80 rounded-xl cursor-pointer hover:border-gray-400 transition">
                 <input type="radio" v-model="form.fulfillment_type" value="platform" class="mt-0.5 text-[#0A1128] focus:ring-[#0A1128]" />
                 <div class="space-y-0.5">

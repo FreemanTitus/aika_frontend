@@ -36,6 +36,14 @@ const isDiscountedBonanza = (food: any) => {
   return original > 0 && current < original
 }
 
+const getMealDeliveryLabel = (food: any): string => {
+  const raw =
+    food?.estimated_delivery_time ??
+    food?.same_region_delivery_time ??
+    (food?.prep_minutes ? `${food.prep_minutes}m` : '')
+  return raw ? String(raw).trim() : ''
+}
+
 const getStoreItemUrl = (food: any) => {
   const vendorId =
     food?.vendor_id ??
@@ -104,8 +112,37 @@ const getStoreItemUrl = (food: any) => {
         </div>
       </div>
 
-      <!-- Empty State / Loading Check -->
-      <div v-if="meals.length === 0" class="text-center py-12 bg-white rounded-3xl border border-gray-100">
+      <!-- Shimmer Loading State -->
+      <div
+        v-if="loading && meals.length === 0"
+        class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6"
+        aria-busy="true"
+        aria-label="Loading featured meals"
+      >
+        <div
+          v-for="n in 6"
+          :key="n"
+          class="bg-white rounded-2xl sm:rounded-[28px] border border-gray-100 overflow-hidden shadow-sm flex flex-col justify-between"
+        >
+          <div>
+            <div class="shimmer h-32 sm:h-52 w-full"></div>
+            <div class="p-3 sm:p-5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="shimmer h-3 w-24 rounded-md"></div>
+                <div class="shimmer h-3 w-10 rounded-md"></div>
+              </div>
+              <div class="shimmer h-4 sm:h-5 w-3/4 rounded-md"></div>
+            </div>
+          </div>
+          <div class="px-3 pb-3 pt-2 sm:px-5 sm:pb-5 sm:pt-2 flex items-center justify-between gap-2 border-t border-gray-50">
+            <div class="shimmer h-5 w-20 rounded-md"></div>
+            <div class="shimmer h-7 sm:h-9 w-16 sm:w-20 rounded-lg sm:rounded-xl"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div v-else-if="filteredMeals.length === 0" class="text-center py-12 bg-white rounded-3xl border border-gray-100">
         <p class="text-sm font-bold text-gray-400">No featured meals available right now. Check back soon!</p>
       </div>
 
@@ -136,8 +173,12 @@ const getStoreItemUrl = (food: any) => {
                   <Tag class="w-2.5 h-2.5 sm:w-3 sm:h-3" /> Bonanza
                 </span>
               </div>
-              <span class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 bg-white/95 backdrop-blur-md text-[#0A1128] text-[9px] sm:text-[11px] font-extrabold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl shadow-sm flex items-center gap-1">
-                <Clock class="w-2.5 h-2.5 sm:w-3 sm:h-3 text-emerald-600" /> {{ food.prep_minutes }}m
+              <span
+                v-if="getMealDeliveryLabel(food)"
+                class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 bg-white/95 backdrop-blur-md text-[#0A1128] text-[9px] sm:text-[11px] font-extrabold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl shadow-sm flex items-center gap-1 max-w-[130px] sm:max-w-[160px] truncate"
+              >
+                <Clock class="w-2.5 h-2.5 sm:w-3 sm:h-3 text-emerald-600 shrink-0" />
+                <span class="truncate">{{ getMealDeliveryLabel(food) }}</span>
               </span>
             </div>
 
@@ -188,3 +229,18 @@ const getStoreItemUrl = (food: any) => {
     </div>
   </section>
 </template>
+
+<style scoped>
+.shimmer {
+  background: linear-gradient(90deg, #eef0f3 25%, #f8f9fb 50%, #eef0f3 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer { animation: none; }
+}
+</style>

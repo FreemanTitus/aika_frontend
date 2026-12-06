@@ -113,8 +113,7 @@ const currentYear = new Date().getFullYear()
           <nav class="hidden md:flex space-x-8 font-black text-xs uppercase tracking-wider text-gray-600">
               <NuxtLink to="/about" class="hover:text-[#0A1128] transition">About Us</NuxtLink>
               <NuxtLink to="/marketplace" class="hover:text-[#0A1128] transition">Marketplace</NuxtLink>
-              <NuxtLink to="/#services" class="hover:text-[#0A1128] transition">Our Services</NuxtLink>
-              <NuxtLink to="/#pricing" class="hover:text-[#0A1128] transition">Pricing</NuxtLink>
+              <NuxtLink to="/services" class="hover:text-[#0A1128] transition">Our Services</NuxtLink>
           </nav>
           
           <div class="hidden md:block">
@@ -173,7 +172,6 @@ const currentYear = new Date().getFullYear()
                   <NuxtLink @click="closeMenu" to="/about" class="hover:text-[#0A1128] py-1 transition">About Us</NuxtLink>
                   <NuxtLink @click="closeMenu" to="/marketplace" class="hover:text-[#0A1128] py-1 transition">Marketplace</NuxtLink>
                   <NuxtLink @click="closeMenu" to="/#services" class="hover:text-[#0A1128] py-1 transition">Our Services</NuxtLink>
-                  <NuxtLink @click="closeMenu" to="/#pricing" class="hover:text-[#0A1128] py-1 transition">Pricing</NuxtLink>
               </nav>
 
               <div class="pt-4 border-t border-gray-100/80 space-y-3">
@@ -257,7 +255,7 @@ const currentYear = new Date().getFullYear()
                     <ul class="space-y-2.5 text-xs sm:text-sm font-bold text-gray-300">
                         <li><NuxtLink to="/#how-it-works" class="hover:text-[#D4F53C] transition">How it Works</NuxtLink></li>
                         <li><NuxtLink to="/marketplace" class="hover:text-[#D4F53C] transition">Marketplace Hub</NuxtLink></li>
-                        <li><NuxtLink to="/#services" class="hover:text-[#D4F53C] transition">Our Services</NuxtLink></li>
+                        <li><NuxtLink to="/services" class="hover:text-[#D4F53C] transition">Our Services</NuxtLink></li>
                         <li><NuxtLink to="/#faq" class="hover:text-[#D4F53C] transition">FAQ</NuxtLink></li>
                     </ul>
                 </div>

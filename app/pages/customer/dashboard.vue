@@ -228,49 +228,126 @@ const copyReferralCode = async () => {
   setTimeout(() => { copiedCode.value = false }, 2500)
 }
 
+interface FarePreset {
+  label: string
+  amount: number
+  eta: string
+}
+
+const farePresets: [FarePreset, ...FarePreset[]] = [
+  { label: 'Short (0–4 km)', amount: 800, eta: '15–25m' },
+  { label: 'Standard (4–10 km)', amount: 1500, eta: '25–40m' },
+  { label: 'Extended (10+ km)', amount: 2500, eta: '35–55m' }
+]
+
+const selectFarePreset = (amount: number) => {
+  bookingForm.value.fare_amount = amount
+}
+
+watch(
+  () => bookingForm.value.is_cash_on_delivery,
+  (enabled) => {
+    if (!enabled) {
+      bookingForm.value.cod_amount = 0
+    } else if (!bookingForm.value.cod_amount || Number(bookingForm.value.cod_amount) <= 0) {
+      bookingForm.value.cod_amount = 1000
+    }
+  }
+)
+
+const validateBookingForm = (): string | null => {
+  if (bookingForm.value.customer_name.trim().length < 2) {
+    return 'Please enter your full name.'
+  }
+  if (bookingForm.value.customer_phone.trim().length < 7) {
+    return 'Please enter a valid phone number.'
+  }
+  if (bookingForm.value.pickup_address.trim().length < 3) {
+    return 'Please enter a pickup address.'
+  }
+  if (bookingForm.value.dropoff_address.trim().length < 3) {
+    return 'Please enter a dropoff destination.'
+  }
+  if (Number(bookingForm.value.fare_amount) < 100) {
+    return 'Estimated fare must be at least ₦100.'
+  }
+
+  if (bookingTypeTab.value === 'delivery') {
+    if (bookingForm.value.receiver_name.trim().length < 2) {
+      return 'Please enter the receiver name.'
+    }
+    if (bookingForm.value.receiver_phone.trim().length < 7) {
+      return 'Please enter the receiver phone number.'
+    }
+    if (bookingForm.value.package_description.trim().length < 2) {
+      return 'Please describe the package being delivered.'
+    }
+    if (bookingForm.value.is_cash_on_delivery && Number(bookingForm.value.cod_amount) <= 0) {
+      return 'Enter a Cash on Delivery amount greater than ₦0.'
+    }
+  }
+
+  return null
+}
+
 const handleInstantBooking = async () => {
   bookingError.value = null
+  const validationError = validateBookingForm()
+  if (validationError) {
+    bookingError.value = validationError
+    return
+  }
+
   isBookingSubmitting.value = true
 
   const endpoint = bookingTypeTab.value === 'ride'
-    ? `${apiBase}/api/v1/bookings/ride/create`
-    : `${apiBase}/api/v1/bookings/delivery/create`
+    ? `${apiBase}/api/v1/dispatch/create/ride`
+    : `${apiBase}/api/v1/dispatch/create/delivery`
 
-  const payload = bookingTypeTab.value === 'ride' ? {
-    customer_name: bookingForm.value.customer_name,
-    customer_phone: bookingForm.value.customer_phone,
-    pickup_address: bookingForm.value.pickup_address,
-    dropoff_address: bookingForm.value.dropoff_address,
-    fare_amount: Number(bookingForm.value.fare_amount)
-  } : {
-    customer_name: bookingForm.value.customer_name,
-    customer_phone: bookingForm.value.customer_phone,
-    pickup_address: bookingForm.value.pickup_address,
-    dropoff_address: bookingForm.value.dropoff_address,
-    fare_amount: Number(bookingForm.value.fare_amount),
-    receiver_name: bookingForm.value.receiver_name,
-    receiver_phone: bookingForm.value.receiver_phone,
-    package_description: bookingForm.value.package_description,
-    is_cash_on_delivery: bookingForm.value.is_cash_on_delivery,
-    cod_amount: bookingForm.value.is_cash_on_delivery ? Number(bookingForm.value.cod_amount) : 0
-  }
+  const payload = bookingTypeTab.value === 'ride'
+    ? {
+        customer_name: bookingForm.value.customer_name.trim(),
+        customer_phone: bookingForm.value.customer_phone.trim(),
+        pickup_address: bookingForm.value.pickup_address.trim(),
+        dropoff_address: bookingForm.value.dropoff_address.trim(),
+        fare_amount: Number(bookingForm.value.fare_amount)
+      }
+    : {
+        customer_name: bookingForm.value.customer_name.trim(),
+        customer_phone: bookingForm.value.customer_phone.trim(),
+        pickup_address: bookingForm.value.pickup_address.trim(),
+        dropoff_address: bookingForm.value.dropoff_address.trim(),
+        fare_amount: Number(bookingForm.value.fare_amount),
+        receiver_name: bookingForm.value.receiver_name.trim(),
+        receiver_phone: bookingForm.value.receiver_phone.trim(),
+        package_description: bookingForm.value.package_description.trim(),
+        is_cash_on_delivery: bookingForm.value.is_cash_on_delivery,
+        cod_amount: bookingForm.value.is_cash_on_delivery ? Number(bookingForm.value.cod_amount) : 0
+      }
 
   try {
     const res: any = await $fetch(endpoint, {
       method: 'POST',
       headers: {
         'ngrok-skip-browser-warning': 'true',
-        Authorization: `Bearer ${authToken.value}`
+        ...(authToken.value ? { Authorization: `Bearer ${authToken.value}` } : {})
       },
       body: payload
     })
 
-    if (res?.status === 'success' || res) {
+    if (res?.status === 'success' || res?.booking_reference || res) {
+      const refCode = res?.booking_reference
       bookingForm.value = createDefaultBookingForm()
       isBookingModalOpen.value = false
       activeTab.value = 'transit'
       await fetchDashboardData()
-      triggerAlert('Success', 'Dispatch booking created successfully!', 'success')
+      triggerAlert(
+        'Dispatch Created',
+        refCode
+          ? `Booking #${refCode} is live and broadcasting to nearby riders.`
+          : 'Dispatch booking created successfully!',
+        'success'
+      )
     }
   } catch (err: any) {
     console.error('Booking failed', err)
@@ -769,7 +846,7 @@ const statusClass = (status: string) => {
               <div>
                 <span class="modal-kicker">Dispatch hub</span>
                 <h2 id="booking-title" class="mt-2 text-xl font-bold text-slate-950">Request a ride or delivery</h2>
-                <p class="mt-1 text-sm text-slate-500">Enter the trip details to create your booking.</p>
+                <p class="mt-1 text-sm text-slate-500">Enter pickup, destination, and fare to broadcast to hub riders.</p>
               </div>
               <button type="button" class="icon-button" aria-label="Close booking modal" @click="isBookingModalOpen = false">
                 <X class="h-5 w-5" />
@@ -779,17 +856,17 @@ const statusClass = (status: string) => {
             <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1.5">
               <button
                 type="button"
-                class="booking-type-button"
+                class="booking-type-button cursor-pointer"
                 :class="{ 'booking-type-active': bookingTypeTab === 'ride' }"
-                @click="bookingTypeTab = 'ride'"
+                @click="bookingTypeTab = 'ride'; bookingError = null"
               >
                 <Bike class="h-4 w-4" /> Ride
               </button>
               <button
                 type="button"
-                class="booking-type-button"
+                class="booking-type-button cursor-pointer"
                 :class="{ 'booking-type-active': bookingTypeTab === 'delivery' }"
-                @click="bookingTypeTab = 'delivery'"
+                @click="bookingTypeTab = 'delivery'; bookingError = null"
               >
                 <Package class="h-4 w-4" /> Package
               </button>
@@ -798,16 +875,16 @@ const statusClass = (status: string) => {
             <form class="space-y-4" @submit.prevent="handleInstantBooking">
               <div class="grid gap-4 sm:grid-cols-2">
                 <label class="field-label">
-                  Your full name
+                  {{ bookingTypeTab === 'ride' ? 'Passenger full name' : 'Sender full name' }}
                   <input v-model="bookingForm.customer_name" type="text" placeholder="John Doe" required class="form-input" />
                 </label>
                 <label class="field-label">
-                  Your phone number
+                  Phone number
                   <input v-model="bookingForm.customer_phone" type="tel" placeholder="08012345678" required class="form-input" />
                 </label>
                 <label class="field-label">
                   Pickup address
-                  <input v-model="bookingForm.pickup_address" type="text" placeholder="Pickup location" required class="form-input" />
+                  <input v-model="bookingForm.pickup_address" type="text" placeholder="Pickup street & area/hub" required class="form-input" />
                 </label>
                 <label class="field-label">
                   Dropoff destination
@@ -816,7 +893,7 @@ const statusClass = (status: string) => {
               </div>
 
               <div v-if="bookingTypeTab === 'delivery'" class="space-y-4 border-t border-dashed border-slate-200 pt-4">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Recipient details</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Recipient &amp; parcel details</p>
                 <div class="grid gap-4 sm:grid-cols-2">
                   <label class="field-label">
                     Receiver name
@@ -846,7 +923,7 @@ const statusClass = (status: string) => {
                     <input
                       v-model.number="bookingForm.cod_amount"
                       type="number"
-                      min="100"
+                      min="50"
                       step="50"
                       required
                       class="form-input bg-white"
@@ -855,19 +932,57 @@ const statusClass = (status: string) => {
                 </div>
               </div>
 
-              <label class="field-label">
-                Estimated fare (₦)
-                <input v-model.number="bookingForm.fare_amount" type="number" min="500" required class="form-input" />
-              </label>
+              <!-- Fare Tier Presets + Custom Fare -->
+              <div class="space-y-2.5">
+                <span class="field-label">Fare tier &amp; amount (₦)</span>
+                <div class="grid grid-cols-3 gap-2">
+                  <button
+                    v-for="preset in farePresets"
+                    :key="preset.amount"
+                    type="button"
+                    @click="selectFarePreset(preset.amount)"
+                    :class="
+                      Number(bookingForm.fare_amount) === preset.amount
+                        ? 'border-[#101a32] bg-[#101a32] text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-slate-300'
+                    "
+                    class="cursor-pointer rounded-xl border p-2.5 text-left transition"
+                  >
+                    <p
+                      :class="Number(bookingForm.fare_amount) === preset.amount ? 'text-[#d4f53c]' : 'text-[#101a32]'"
+                      class="font-mono text-xs font-black"
+                    >
+                      ₦{{ preset.amount.toLocaleString() }}
+                    </p>
+                    <p class="mt-0.5 text-[10px] font-semibold opacity-80">{{ preset.label }}</p>
+                  </button>
+                </div>
+                <input
+                  v-model.number="bookingForm.fare_amount"
+                  type="number"
+                  min="100"
+                  step="50"
+                  required
+                  class="form-input font-mono"
+                />
+              </div>
 
               <div v-if="bookingError" class="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700" role="alert">
                 <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{{ bookingError }}</span>
               </div>
 
-              <button type="submit" class="primary-submit" :disabled="isBookingSubmitting">
+              <button type="submit" class="primary-submit cursor-pointer" :disabled="isBookingSubmitting">
                 <Loader2 v-if="isBookingSubmitting" class="h-4 w-4 animate-spin" />
-                <span>{{ isBookingSubmitting ? 'Processing dispatch…' : (bookingTypeTab === 'ride' ? 'Request ride now' : 'Dispatch package now') }}</span>
+                <span>
+                  {{
+                    isBookingSubmitting
+                      ? 'Processing dispatch…'
+                      : bookingTypeTab === 'ride'
+                        ? `Request ride now • ₦${formatMoney(bookingForm.fare_amount)}`
+                        : `Dispatch package now • ₦${formatMoney(bookingForm.fare_amount)}`
+                  }}
+                </span>
               </button>
             </form>
           </section>

@@ -13,6 +13,9 @@ interface Vendor {
   rating?: string | number | null
   is_currently_open?: boolean
   is_featured_recommendation?: boolean
+  estimated_delivery_time?: string | null
+  same_region_delivery_time?: string | null
+  inter_region_delivery_time?: string | null
   [key: string]: any
 }
 
@@ -26,6 +29,14 @@ const formatRating = (rating: any): string => {
 }
 
 const coverSrc = computed(() => props.shop.banner_image || props.shop.hero_image || '')
+
+const deliveryTimeLabel = computed(() => {
+  const raw =
+    props.shop.estimated_delivery_time ||
+    props.shop.same_region_delivery_time ||
+    '15 - 30 mins'
+  return String(raw).trim()
+})
 </script>
 
 <template>
@@ -73,14 +84,13 @@ const coverSrc = computed(() => props.shop.banner_image || props.shop.hero_image
     <!-- Body -->
     <div class="flex flex-1 flex-col px-2.5 pb-2.5 sm:px-4 sm:pb-4">
       <!-- Overlapping logo -->
-      <div class="-mt-5 mb-2 sm:-mt-7 sm:mb-3 flex h-10 w-10 sm:h-14 sm:w-14 items-center justify-center overflow-hidden rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-white bg-white text-xs sm:text-base font-extrabold uppercase text-[#0A1128] ring-1 ring-gray-200">
+      <div class="-mt-5 mb-2 sm:-mt-7 sm:mb-3 flex h-10 w-10 sm:h-14 sm:w-14 items-center justify-center overflow-hidden rounded-xl sm:rounded-2xl border-2 sm:border-[3px] border-white bg-white text-xs sm:text-base font-extrabold uppercase text-[#0A1128]">
         <img
           v-if="shop.logo"
           :src="getMediaUrl(shop.logo)"
           :alt="`${shop.company_name} logo`"
           class="h-full w-full object-cover"
         />
-        <span v-else>{{ shop.company_name ? shop.company_name.charAt(0) : 'M' }}</span>
       </div>
 
       <h3 class="truncate text-xs sm:text-base font-extrabold tracking-tight text-[#0A1128] transition-colors group-hover:text-emerald-700">
@@ -94,11 +104,14 @@ const coverSrc = computed(() => props.shop.banner_image || props.shop.hero_image
 
       <!-- Meta row -->
       <div class="mt-auto flex items-center justify-between gap-1 sm:gap-2 pt-2.5 sm:pt-4">
-        <span class="inline-flex items-center gap-0.5 sm:gap-1 rounded-full bg-gray-100 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-[11px] font-bold text-gray-600">
-          <Clock class="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-gray-400" />
-          15-30m
+        <span
+          :title="`Estimated delivery: ${deliveryTimeLabel}`"
+          class="inline-flex items-center gap-0.5 sm:gap-1 rounded-full bg-gray-100 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-[11px] font-bold text-gray-600 truncate max-w-[115px] sm:max-w-[140px]"
+        >
+          <Clock class="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 shrink-0 text-gray-400" />
+          <span class="truncate">{{ deliveryTimeLabel }}</span>
         </span>
-        <span class="inline-flex items-center gap-0.5 sm:gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-[11px] font-extrabold text-[#0A1128]">
+        <span class="inline-flex shrink-0 items-center gap-0.5 sm:gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-[11px] font-extrabold text-[#0A1128]">
           <Star class="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 fill-amber-500 text-amber-500" />
           {{ formatRating(shop.rating) }}
         </span>

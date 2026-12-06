@@ -2,8 +2,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useCookie, useRuntimeConfig } from '#app'
-import { Loader2, Star, Truck, MapPin, RefreshCw, Wallet, ShieldAlert, Settings, CheckCircle2, XCircle, Navigation, Power, Map } from '@lucide/vue'
-import { useRiderSocket } from '~/composables/useRiderSocket'
+import { Loader2, Star, Truck, MapPin, RefreshCw, Wallet, ShieldAlert, Settings, CheckCircle2, XCircle, Navigation, Power, Bike, Package } from '@lucide/vue'
+import { useRiderSocket, matchesRiderHub } from '~/composables/useRiderSocket'
 
 definePageMeta({ layout: 'rider', middleware: 'auth' })
 
@@ -35,9 +35,9 @@ const availableJobs = ref<any[]>([])
 const selectedOrder = ref<any | null>(null)
 const isLoading = ref(true)
 const activeTab = ref<'active' | 'pool'>('active')
-const isProcessing = ref(false)
 const isAcceptingJob = ref(false)
 const processingPickupIds = ref<Record<string, boolean>>({})
+const processingDeliveryIds = ref<Record<string, boolean>>({})
 
 // Location Tracking Reactive States
 const currentStatus = ref('offline')
@@ -53,6 +53,27 @@ const alertModal = ref<{ title: string; message: string; type: 'error' | 'succes
 
 const triggerAlert = (title: string, message: string, type: 'error' | 'success' = 'error') => {
   alertModal.value = { title, message, type }
+}
+
+const getJobKey = (job: any): string => {
+  const bType = String(job?.booking_type || 'order')
+  const refCode = String(job?.order_reference || job?.booking_reference || '')
+  return refCode ? `${bType}:${refCode}` : `${bType}:${job?.id ?? ''}`
+}
+
+const formatJobTypeLabel = (job: any): string => {
+  const bType = String(job?.booking_type || 'order')
+  if (bType === 'ride') return 'Bike Ride'
+  if (bType === 'package_delivery' || bType === 'delivery') return 'Package Dispatch'
+  return 'Store Order'
+}
+
+const resolveTaskActionIdentifier = (task: any): string => {
+  if (!task) return ''
+  if (task.marketplace_order_id !== undefined && task.marketplace_order_id !== null && String(task.marketplace_order_id) !== 'N/A' && String(task.marketplace_order_id) !== '') {
+    return String(task.marketplace_order_id)
+  }
+  return String(task.order_reference || task.booking_reference || task.id || '')
 }
 
 const stopBrowserGeolocation = () => {
@@ -100,10 +121,10 @@ const fetchDashboard = async () => {
     }
 
     // Check if location is already cached in the database. If so, DO NOT prompt the browser!
-    if (dash?.latitude && dash?.longitude) {
-      locationStatusText.value = dash?.status === 'available' ? 'Active (Using Cached GPS)' : 'Offline (GPS Cached)'
-    } else if (dash?.status === 'available') {
+    if (dash?.status === 'available') {
       startBrowserGeolocation()
+    } else if (dash?.latitude && dash?.longitude) {
+      locationStatusText.value = 'Offline (GPS Cached)'
     } else {
       locationStatusText.value = 'Offline (Location Suspended)'
     }
@@ -115,19 +136,24 @@ const fetchDashboard = async () => {
 }
 
 const startBrowserGeolocation = () => {
-  if (typeof navigator !== 'undefined' && navigator.geolocation && !watchId) {
-    locationStatusText.value = 'Requesting browser GPS...'
-    watchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        updateLocationOnServer(pos.coords.latitude, pos.coords.longitude)
-      },
-      (err) => {
-        console.warn("Geolocation access denied or unavailable", err)
-        locationStatusText.value = 'GPS Permission Required'
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
-    )
+  if (typeof navigator === 'undefined' || !navigator.geolocation || watchId !== null) {
+    return
   }
+
+  locationStatusText.value = 'Requesting browser GPS...'
+  watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const lat = Number(pos.coords.latitude)
+      const lng = Number(pos.coords.longitude)
+      if (Number.isNaN(lat) || Number.isNaN(lng)) return
+      updateLocationOnServer(lat, lng)
+    },
+    (err) => {
+      console.warn('Geolocation access denied or unavailable', err)
+      locationStatusText.value = 'GPS Permission Required'
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+  )
 }
 
 const toggleTransponderStatus = async () => {
@@ -174,7 +200,7 @@ const resolveJobAcceptIdentifier = (job: any): string => {
   if (job.marketplace_id && job.marketplace_id !== 'N/A') {
     return String(job.marketplace_id)
   }
-  return String(job.order_reference || job.id || '')
+  return String(job.order_reference || job.booking_reference || job.id || '')
 }
 
 const acceptJob = async (job: any) => {
@@ -224,7 +250,7 @@ const markAsPickedUp = async (orderIdentifier: string) => {
 
 const markAsDelivered = async (orderIdentifier: string) => {
   if (!orderIdentifier) return
-  isProcessing.value = true
+  processingDeliveryIds.value[orderIdentifier] = true
   try {
     const res: any = await $fetch(`${apiBase}/api/v1/rider/complete-delivery/${encodeURIComponent(orderIdentifier)}`, {
       method: 'POST',
@@ -238,7 +264,7 @@ const markAsDelivered = async (orderIdentifier: string) => {
   } catch (err: any) {
     triggerAlert("Update Failed", err?.data?.detail || "Could not complete delivery.")
   } finally {
-    isProcessing.value = false
+    processingDeliveryIds.value[orderIdentifier] = false
   }
 }
 
@@ -274,10 +300,38 @@ watch(walletUpdatePayload, (payload: any) => {
   }
 })
 
-// Watch for real-time job availability updates when a merchant acknowledges an order
-watch(newJobAlertPayload, (payload) => {
-  if (!payload || !isRiderOnline.value) return
-  fetchDashboard()
+// Watch for real-time new jobs (orders, rides, package deliveries) over WebSocket
+watch(newJobAlertPayload, (alert) => {
+  if (!alert || !isRiderOnline.value || dashboard.value?.is_vetted === false) return
+
+  if (!matchesRiderHub(alert, dashboard.value?.base_location_id, dashboard.value?.base_location)) {
+    return
+  }
+
+  const incomingJob = alert.order
+  if (!incomingJob) {
+    fetchDashboard()
+    return
+  }
+
+  const normalizedJob = {
+    ...incomingJob,
+    booking_type: incomingJob.booking_type || alert.booking_type || 'order',
+    order_reference: incomingJob.order_reference || alert.order_reference || incomingJob.booking_reference
+  }
+
+  const incomingKey = getJobKey(normalizedJob)
+  const existingIndex = availableJobs.value.findIndex((item) => getJobKey(item) === incomingKey)
+
+  if (existingIndex === -1) {
+    availableJobs.value = [normalizedJob, ...availableJobs.value]
+  } else {
+    availableJobs.value[existingIndex] = { ...availableJobs.value[existingIndex], ...normalizedJob }
+  }
+
+  if (selectedOrder.value && getJobKey(selectedOrder.value) === incomingKey) {
+    selectedOrder.value = { ...selectedOrder.value, ...normalizedJob }
+  }
 })
 
 onMounted(fetchDashboard)
@@ -324,6 +378,13 @@ onBeforeUnmount(stopBrowserGeolocation)
               </div>
             </div>
             <div class="flex items-center gap-2">
+              <span
+                :title="isConnected ? 'Live dispatch socket connected' : 'Reconnecting live socket'"
+                class="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider"
+              >
+                <span :class="isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'" class="h-1.5 w-1.5 rounded-full"></span>
+                {{ isConnected ? 'Live' : 'Sync' }}
+              </span>
               <NuxtLink to="/rider/preferences" class="bg-white/10 hover:bg-white/20 p-2.5 rounded-2xl text-white transition">
                 <Settings class="w-4 h-4" />
               </NuxtLink>
@@ -422,34 +483,46 @@ onBeforeUnmount(stopBrowserGeolocation)
               No active deliveries.
             </div>
 
-            <div v-for="task in dashboard.active_deliveries" :key="task.id" 
+            <div v-for="task in dashboard.active_deliveries" :key="getJobKey(task)" 
                 class="bg-white p-5 rounded-[24px] border shadow-sm flex items-start gap-4">
               <div class="bg-[#84cc16]/10 p-3 rounded-xl">
-                <Truck class="text-[#84cc16] w-5 h-5" />
+                <Bike v-if="task.booking_type === 'ride'" class="text-[#84cc16] w-5 h-5" />
+                <Truck v-else class="text-[#84cc16] w-5 h-5" />
               </div>
               <div class="flex-grow space-y-1">
-                <div class="flex items-center justify-between">
-                  <span class="text-[10px] font-black bg-gray-100 text-gray-600 px-2.5 py-0.5 rounded-md uppercase">
-                    {{ task.status === 'in_transit' ? 'In Transit' : 'Processing / Ready for Pickup' }}
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <div class="flex items-center gap-1.5">
+                    <span class="rounded-md bg-[#0A1128] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#D4F53C]">
+                      {{ formatJobTypeLabel(task) }}
+                    </span>
+                    <span class="text-[10px] font-black bg-gray-100 text-gray-600 px-2.5 py-0.5 rounded-md uppercase">
+                      {{ task.status === 'in_transit' ? 'In Transit' : 'Processing / Ready for Pickup' }}
+                    </span>
+                  </div>
+                  <span v-if="task.order_reference || task.booking_reference" class="font-mono text-[10px] font-bold text-gray-400">
+                    #{{ task.order_reference || task.booking_reference }}
                   </span>
                 </div>
                 <p class="font-black text-sm text-[#0A1128] mt-1">{{ task.package_description || 'Store Marketplace Item Pickup' }}</p>
                 
                 <div class="text-xs font-bold text-gray-700 pt-1">
-                  <p><span class="text-gray-400 uppercase text-[10px]">Receiver:</span> {{ task.receiver_name }}</p>
-                  <p v-if="task.receiver_phone"><span class="text-gray-400 uppercase text-[10px]">Phone:</span> {{ task.receiver_phone }}</p>
+                  <p><span class="text-gray-400 uppercase text-[10px]">{{ task.booking_type === 'ride' ? 'Passenger:' : 'Receiver:' }}</span> {{ task.receiver_name || task.sender_name }}</p>
+                  <p v-if="task.receiver_phone || task.customer_phone"><span class="text-gray-400 uppercase text-[10px]">Phone:</span> {{ task.receiver_phone || task.customer_phone }}</p>
+                  <p v-if="task.is_cash_on_delivery && Number(task.cod_amount || 0) > 0" class="text-amber-700">
+                    <span class="text-gray-400 uppercase text-[10px]">COD:</span> ₦{{ Number(task.cod_amount).toLocaleString() }}
+                  </p>
                 </div>
 
                 <p class="text-[11px] text-gray-500 mt-1 flex items-center gap-1">
-                  <MapPin class="w-3 h-3 flex-shrink-0" /> {{ task.delivery_address }}
+                  <MapPin class="w-3 h-3 flex-shrink-0" /> {{ task.delivery_address || task.dropoff_address }}
                 </p>
                 
                 <!-- Action Buttons -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
                   <button 
                     type="button"
-                    @click="markAsPickedUp(task.marketplace_order_id || task.order_reference)" 
-                    :disabled="processingPickupIds[task.marketplace_order_id || task.order_reference] || task.status === 'in_transit'"
+                    @click="markAsPickedUp(resolveTaskActionIdentifier(task))" 
+                    :disabled="processingPickupIds[resolveTaskActionIdentifier(task)] || task.status === 'in_transit'"
                     :class="[
                       task.status === 'in_transit' 
                         ? 'bg-gray-200 text-gray-400 cursor-not-allowed shadow-none hover:bg-gray-200' 
@@ -457,16 +530,16 @@ onBeforeUnmount(stopBrowserGeolocation)
                     ]"
                     class="py-2.5 disabled:opacity-50 text-[10px] font-black uppercase rounded-xl transition cursor-pointer border-0 outline-none"
                   >
-                    {{ task.status === 'in_transit' ? 'Already Picked Up' : (processingPickupIds[task.marketplace_order_id || task.order_reference] ? 'Updating...' : 'Mark as Picked Up') }}
+                    {{ task.status === 'in_transit' ? 'Already Picked Up' : (processingPickupIds[resolveTaskActionIdentifier(task)] ? 'Updating...' : (task.booking_type === 'ride' ? 'Start Ride / Pickup' : 'Mark as Picked Up')) }}
                   </button>
 
                   <button 
                     type="button"
-                    @click="markAsDelivered(task.marketplace_order_id || task.order_reference)" 
-                    :disabled="isProcessing"
+                    @click="markAsDelivered(resolveTaskActionIdentifier(task))" 
+                    :disabled="processingDeliveryIds[resolveTaskActionIdentifier(task)]"
                     class="py-2.5 bg-[#84cc16] hover:bg-[#77b713] disabled:opacity-50 text-white text-[10px] font-black uppercase rounded-xl transition shadow-lg cursor-pointer border-0 outline-none"
                   >
-                    {{ isProcessing ? 'Processing...' : 'Mark as Delivered' }}
+                    {{ processingDeliveryIds[resolveTaskActionIdentifier(task)] ? 'Processing...' : (task.booking_type === 'ride' ? 'Complete Ride' : 'Mark as Delivered') }}
                   </button>
                 </div>
               </div>
@@ -481,13 +554,26 @@ onBeforeUnmount(stopBrowserGeolocation)
             <div v-else-if="visibleAvailableJobs.length === 0" class="text-center py-10 text-gray-400 text-xs font-bold">
               No available orders in your region right now.
             </div>
-            <div v-else v-for="job in visibleAvailableJobs" :key="job.id" class="bg-white p-5 rounded-[24px] border shadow-sm flex justify-between items-center gap-3">
-              <div class="min-w-0">
+            <div v-else v-for="job in visibleAvailableJobs" :key="getJobKey(job)" class="bg-white p-5 rounded-[24px] border shadow-sm flex justify-between items-center gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1 rounded-md bg-[#0A1128] px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#D4F53C]">
+                    <Bike v-if="job.booking_type === 'ride'" class="w-2.5 h-2.5" />
+                    <Package v-else class="w-2.5 h-2.5" />
+                    {{ formatJobTypeLabel(job) }}
+                  </span>
+                  <span
+                    v-if="job.is_cash_on_delivery && Number(job.cod_amount || 0) > 0"
+                    class="rounded-md bg-amber-50 px-2 py-0.5 text-[9px] font-black uppercase text-amber-700"
+                  >
+                    COD ₦{{ Number(job.cod_amount).toLocaleString() }}
+                  </span>
+                </div>
                 <p class="font-black text-sm truncate">{{ job.package_description }}</p>
-                <p class="text-[11px] text-gray-500 mt-0.5 truncate flex items-center gap-1">
+                <p class="text-[11px] text-gray-500 truncate flex items-center gap-1">
                   <MapPin class="w-3 h-3 shrink-0 text-gray-400" /> {{ job.pickup_address }}
                 </p>
-                <p class="text-[10px] text-[#84cc16] font-black mt-1">PAYOUT: ₦{{ Number(job.delivery_fee || 1000).toLocaleString() }}</p>
+                <p class="text-[10px] text-[#84cc16] font-black">PAYOUT: ₦{{ Number(job.delivery_fee || 1000).toLocaleString() }}</p>
               </div>
               <button type="button" @click="selectedOrder = job" class="shrink-0 bg-[#0A1128] text-white px-5 py-2.5 rounded-xl font-black text-[10px] uppercase hover:bg-[#84cc16] transition cursor-pointer border-0 outline-none">Details</button>
             </div>
@@ -500,11 +586,20 @@ onBeforeUnmount(stopBrowserGeolocation)
     <!-- Order Details Modal -->
     <div v-if="selectedOrder" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1128]/80 backdrop-blur-sm">
       <div class="bg-white w-full max-w-sm rounded-[32px] p-6 space-y-4 text-left">
-        <h3 class="font-black text-lg text-[#0A1128]">Delivery Request</h3>
-        <div class="space-y-3 text-xs font-bold text-gray-700">
-          <p><span class="text-gray-400 uppercase">Package:</span> {{ selectedOrder.package_description }}</p>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-black text-lg text-[#0A1128]">{{ formatJobTypeLabel(selectedOrder) }} Request</h3>
+          <span v-if="selectedOrder.order_reference" class="font-mono text-[10px] font-bold text-gray-400">
+            #{{ selectedOrder.order_reference }}
+          </span>
+        </div>
+        <div class="space-y-2.5 text-xs font-bold text-gray-700">
+          <p><span class="text-gray-400 uppercase">{{ selectedOrder.booking_type === 'ride' ? 'Trip:' : 'Package:' }}</span> {{ selectedOrder.package_description }}</p>
+          <p v-if="selectedOrder.sender_name"><span class="text-gray-400 uppercase">{{ selectedOrder.booking_type === 'ride' ? 'Passenger:' : 'Sender:' }}</span> {{ selectedOrder.sender_name }} <span v-if="selectedOrder.customer_phone" class="text-gray-500">({{ selectedOrder.customer_phone }})</span></p>
           <p><span class="text-gray-400 uppercase">From:</span> {{ selectedOrder.pickup_address }}</p>
           <p><span class="text-gray-400 uppercase">To:</span> {{ selectedOrder.delivery_address }}</p>
+          <p v-if="selectedOrder.is_cash_on_delivery && Number(selectedOrder.cod_amount || 0) > 0" class="text-amber-700">
+            <span class="text-gray-400 uppercase">Collect on Delivery:</span> ₦{{ Number(selectedOrder.cod_amount).toLocaleString() }}
+          </p>
           <p class="text-[#84cc16] text-sm pt-2 font-mono">Your Payout: ₦{{ Number(selectedOrder.delivery_fee || 1000).toLocaleString() }}</p>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-4">

@@ -1,7 +1,7 @@
 <!-- components/public/FeaturedProducts.vue -->
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { ShoppingBag, Star, ArrowRight, Tag } from '@lucide/vue'
+import { ShoppingBag, Star, ArrowRight, Tag, Clock } from '@lucide/vue'
 
 const props = defineProps({
   products: {
@@ -32,6 +32,17 @@ const isDiscountedBonanza = (product: any) => {
   const original = Number(product.price ?? 0)
   const current = getDisplayPrice(product)
   return original > 0 && current < original
+}
+
+const getDeliveryWindow = (product: any): string => {
+  const raw =
+    product?.estimated_delivery_time ??
+    product?.vendor?.estimated_delivery_time ??
+    product?.same_region_delivery_time ??
+    product?.vendor?.same_region_delivery_time ??
+    product?.inter_region_delivery_time ??
+    product?.vendor?.inter_region_delivery_time
+  return raw ? String(raw).trim() : ''
 }
 
 const getStoreItemUrl = (product: any) => {
@@ -149,6 +160,15 @@ const getStoreItemUrl = (product: any) => {
               <h3 class="text-xs sm:text-base font-black text-[#0A1128] group-hover:text-emerald-700 transition line-clamp-1">
                 {{ product.name }}
               </h3>
+              <div v-if="getDeliveryWindow(product)" class="pt-0.5">
+                <span
+                  :title="`Estimated delivery: ${getDeliveryWindow(product)}`"
+                  class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[9px] sm:text-[11px] font-bold text-gray-600 max-w-full"
+                >
+                  <Clock class="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 text-gray-400" />
+                  <span class="truncate">{{ getDeliveryWindow(product) }}</span>
+                </span>
+              </div>
             </div>
           </div>
 
