@@ -361,7 +361,7 @@ const dashboardRoute = computed(() => {
               class="flex gap-4 items-center bg-white border border-gray-100 p-3.5 rounded-2xl shadow-2xs"
             >
               <div class="w-16 h-16 bg-gray-50 rounded-xl overflow-hidden border border-gray-100 shrink-0 flex items-center justify-center">
-                <img v-if="item.image" :src="item.image" :alt="item.name" class="w-full h-full object-cover" />
+                <img v-if="item.image" :src="getMediaUrl(item.image)" :alt="item.name" class="w-full h-full object-cover" />
                 <UtensilsCrossed v-else class="w-6 h-6 text-gray-300 stroke-[1.5]" />
               </div>
 

@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useCookie, useRouter, useRuntimeConfig } from '#app'
-import { Menu, X, ShoppingBag, User, Phone, MapPin, Coins, CheckCircle, Bell, Loader2, Megaphone, Package } from '@lucide/vue'
+import { Menu, X, ShoppingBag, User, Phone, MapPin, Coins, CheckCircle, Bell, Loader2, Megaphone, Package, Send } from '@lucide/vue'
 import MerchantSidebar from '~/components/MerchantSidebar.vue'
 import { useVendorSocket } from '~/composables/useVendorSocket'
 import { useWebPush } from '~/composables/useWebPush'
@@ -63,7 +63,7 @@ watch(latestOrderPayload, (newOrder) => {
   registerNotification(
     'order',
     `New store order <b>#LB-${newOrder.order_id}</b> received from <b>${newOrder.customer_name}</b>.`,
-    { order_id: newOrder.order_id, ...newOrder }
+    { order_id: newOrder.order_id, url: '/vendor/acknowledged', ...newOrder }
   )
 })
 
@@ -72,7 +72,8 @@ watch(riderAllocationPayload, (newRider) => {
   if (!newRider) return
   registerNotification(
     'rider',
-    `Waybill <b>#LB-${newRider.logistics_ref}</b> status shifted to transit. Dispatch operator <b>${newRider.rider_name}</b> is managing delivery.`
+    `Waybill <b>#LB-${newRider.logistics_ref}</b> status shifted to transit. Dispatch operator <b>${newRider.rider_name}</b> is managing delivery.`,
+    { url: '/vendor/acknowledged' }
   )
 })
 
@@ -81,7 +82,8 @@ watch(orderCompletedPayload, (completedOrder) => {
   if (!completedOrder) return
   registerNotification(
     'rider',
-    `Order <b>#${completedOrder.order_reference}</b>: ${completedOrder.message}`
+    `Order <b>#${completedOrder.order_reference}</b>: ${completedOrder.message}`,
+    { url: '/vendor/acknowledged' }
   )
 })
 
@@ -288,6 +290,15 @@ const handleLogout = async (): Promise<void> => {
             
             <div class="flex items-center space-x-2.5 sm:space-x-4">
                 <template v-if="isAuthenticated">
+                    <!-- Quick Link to Acknowledged Orders -->
+                    <NuxtLink
+                      to="/merchant/acknowledged"
+                      class="inline-flex items-center gap-1.5 bg-[#0A1128] hover:bg-[#84cc16] text-[#D4F53C] hover:text-[#0A1128] text-[10px] font-black uppercase tracking-wider px-3 py-2 rounded-xl transition shadow-xs no-underline"
+                    >
+                      <Send class="w-3.5 h-3.5 shrink-0" />
+                      <span class="hidden sm:inline">Acknowledged</span>
+                    </NuxtLink>
+
                     <!-- Notification Bell Dropdown Hub (Visible on Mobile & Desktop) -->
                     <div id="notification-dropdown-container" class="relative">
                       <button
@@ -339,7 +350,7 @@ const handleLogout = async (): Promise<void> => {
                               v-for="item in allNotificationHistory"
                               :key="item.id"
                               :class="{ 'bg-gray-50/60': item.read }"
-                              class="p-4 hover:bg-gray-50 transition space-y-1"
+                              class="p-4 hover:bg-gray-50 transition space-y-1.5"
                             >
                               <div class="flex justify-between items-start">
                                 <span class="text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider border bg-emerald-50 text-emerald-700 border-emerald-100">
@@ -348,6 +359,14 @@ const handleLogout = async (): Promise<void> => {
                                 <span class="text-[10px] text-gray-400 font-mono">{{ item.timestamp }}</span>
                               </div>
                               <p class="text-xs text-gray-700 font-semibold leading-relaxed pt-1" v-html="safeNotificationHtml(item.message)"></p>
+                              <NuxtLink
+                                v-if="item.url"
+                                :to="item.url"
+                                @click="isNotificationsOpen = false"
+                                class="inline-block text-[10px] font-black uppercase tracking-wider text-indigo-600 hover:underline no-underline"
+                              >
+                                Open Queue →
+                              </NuxtLink>
                             </div>
                           </div>
                         </div>
@@ -592,6 +611,14 @@ const handleLogout = async (): Promise<void> => {
             <div class="flex-1 min-w-0">
               <span class="text-[9px] font-black tracking-wider uppercase text-gray-400 block">Rider Routing Update</span>
               <p class="text-xs text-gray-700 font-semibold mt-0.5 leading-relaxed" v-html="safeNotificationHtml(notif.message)"></p>
+              <NuxtLink
+                v-if="notif.url"
+                :to="notif.url"
+                @click="removeNotification(notif.id)"
+                class="inline-block mt-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-700 hover:underline no-underline"
+              >
+                View Acknowledged Orders →
+              </NuxtLink>
             </div>
             <button @click="removeNotification(notif.id)" class="text-gray-300 hover:text-gray-500 bg-transparent border-0 cursor-pointer outline-none self-start">
               <X class="w-4 h-4" />

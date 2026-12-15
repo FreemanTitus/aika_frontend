@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { useCookie, useRouter, useRoute } from '#app'
+import { useCookie, useRouter, useRoute, useRuntimeConfig } from '#app'
 import {
   LayoutDashboard,
   LifeBuoy,
@@ -25,7 +25,6 @@ import { useCustomerSocket } from '~/composables/useCustomerSocket'
 import { safeNotificationHtml } from '~/utils/safeHtml'
 import SupportChatWidget from '~/components/SupportChatWidget.vue'
 
-
 const { registerServiceWorker } = useWebPush()
 const { logoSrc: logoSrc } = useSeasonalLogo('dark')
 
@@ -33,6 +32,9 @@ const isMenuOpen = ref<boolean>(false)
 const isNotificationsOpen = ref<boolean>(false)
 const desktopNotifRef = ref<HTMLElement | null>(null)
 const mobileNotifRef = ref<HTMLElement | null>(null)
+
+const config = useRuntimeConfig()
+const apiBase = String(config.public.apiBase || '').replace(/\/+$/, '')
 
 const router = useRouter()
 const route = useRoute()
@@ -97,23 +99,54 @@ const openCart = () => {
   isCartDrawerOpen.value = true
 }
 
-const failedCartImages = ref<Record<string, boolean>>({})
+const failedCartImages = ref<Record<string, string>>({})
 
-const resolveCartItemImage = (item: any): string => {
-  if (!item || failedCartImages.value[String(item.id)]) return ''
-  const rawImg =
+const extractRawCartImage = (item: any): string => {
+  if (!item) return ''
+  const candidate =
     item.image ||
     item.image_url ||
     item.product_image ||
     item.food_image ||
     item.thumbnail ||
+    item.product?.image ||
+    item.product?.image_url ||
+    item.menu_item?.image ||
+    item.menu_item?.image_url ||
     ''
-  if (!rawImg) return ''
-  return typeof getMediaUrl === 'function' ? (getMediaUrl(rawImg) || '') : rawImg
+  if (!candidate) return ''
+  if (typeof candidate === 'object') {
+    return String(candidate.url || candidate.image || candidate.src || '').trim()
+  }
+  return String(candidate).trim()
 }
 
-const handleCartImageError = (itemId: string | number) => {
-  failedCartImages.value[String(itemId)] = true
+const resolveCartItemImage = (item: any): string => {
+  const rawImg = extractRawCartImage(item)
+  if (!rawImg) return ''
+
+  let resolved = ''
+  if (typeof (globalThis as any).getMediaUrl === 'function') {
+    resolved = String((globalThis as any).getMediaUrl(rawImg) || '').trim()
+  } else if (rawImg.startsWith('http://') || rawImg.startsWith('https://') || rawImg.startsWith('blob:') || rawImg.startsWith('data:')) {
+    resolved = rawImg
+  } else if (apiBase) {
+    resolved = `${apiBase}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`
+  } else {
+    resolved = rawImg
+  }
+
+  if (!resolved) return ''
+  const key = String(item.id ?? item.product_id ?? rawImg)
+  if (failedCartImages.value[key] === resolved) return ''
+  return resolved
+}
+
+const handleCartImageError = (item: any) => {
+  const src = resolveCartItemImage(item)
+  if (!src) return
+  const key = String(item.id ?? item.product_id ?? src)
+  failedCartImages.value[key] = src
 }
 
 const isMarketplaceActive = computed(() => route.path.startsWith('/marketplace'))
@@ -656,7 +689,7 @@ const customerNavigation = [
                   v-if="resolveCartItemImage(item)"
                   :src="resolveCartItemImage(item)"
                   :alt="item.name"
-                  @error="handleCartImageError(item.id)"
+                  @error="handleCartImageError(item)"
                   class="h-full w-full object-cover"
                 >
                 <UtensilsCrossed v-else class="h-6 w-6 text-slate-300" />

@@ -545,11 +545,11 @@ const handleMerchantOnboardingSubmit = async () => {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="space-y-1">
                 <label class="block text-xs font-black text-gray-400 uppercase tracking-wider">First Name *</label>
-                <input v-model="form.first_name" type="text" placeholder="Oluwemi" required class="w-full px-4 py-3 bg-gray-50/80 border border-gray-200 rounded-2xl outline-none focus:border-[#0A1128] focus:bg-white text-[#0A1128] font-semibold text-xs transition shadow-2xs" />
+                <input v-model="form.first_name" type="text" placeholder="Jane" required class="w-full px-4 py-3 bg-gray-50/80 border border-gray-200 rounded-2xl outline-none focus:border-[#0A1128] focus:bg-white text-[#0A1128] font-semibold text-xs transition shadow-2xs" />
               </div>
               <div class="space-y-1">
                 <label class="block text-xs font-black text-gray-400 uppercase tracking-wider">Last Name *</label>
-                <input v-model="form.last_name" type="text" placeholder="Tosin" required class="w-full px-4 py-3 bg-gray-50/80 border border-gray-200 rounded-2xl outline-none focus:border-[#0A1128] focus:bg-white text-[#0A1128] font-semibold text-xs transition shadow-2xs" />
+                <input v-model="form.last_name" type="text" placeholder="Doe" required class="w-full px-4 py-3 bg-gray-50/80 border border-gray-200 rounded-2xl outline-none focus:border-[#0A1128] focus:bg-white text-[#0A1128] font-semibold text-xs transition shadow-2xs" />
               </div>
             </div>
 

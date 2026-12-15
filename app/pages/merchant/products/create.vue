@@ -46,11 +46,11 @@ const validateImageFile = (file: File): string | null => {
   const hasValidMime = ALLOWED_IMAGE_MIME_TYPES.includes(file.type.toLowerCase())
 
   if (!hasValidExt || !hasValidMime) {
-    return 'Only JPG, JPEG, PNG, or WEBP image files are allowed.'
+    return 'Please upload a JPG, JPEG, PNG, or WEBP photo only.'
   }
 
   if (file.size <= 0 || file.size > MAX_IMAGE_SIZE_BYTES) {
-    return 'Image file must be less than 5MB.'
+    return 'Photo must be smaller than 5MB.'
   }
 
   return null
@@ -337,7 +337,7 @@ const handlePrimaryImageUpload = (event: Event) => {
 
 const handlePublishProductSubmit = async () => {
   if (!form.value.name || form.value.price <= 0) {
-    errorMessage.value = 'Please confirm name and price before publishing.'
+    errorMessage.value = 'Please enter the item name and price before posting.'
     return
   }
 
@@ -436,7 +436,7 @@ const handlePublishProductSubmit = async () => {
     }
   } catch (err: any) {
     console.error('Form transmission diagnostic:', err?.data)
-    const errorDetail = err?.data?.detail || err?.data?.message || err?.message || 'Product creation rejected.'
+    const errorDetail = err?.data?.detail || err?.data?.message || err?.message || 'Could not save this item. Please try again.'
     errorMessage.value = typeof errorDetail === 'string' ? errorDetail : JSON.stringify(errorDetail)
   } finally {
     isSubmitting.value = false
@@ -447,7 +447,7 @@ const handlePublishProductSubmit = async () => {
 <template>
   <div class="py-10 px-4 sm:px-6 lg:px-12 bg-gradient-to-b from-gray-50 via-white to-gray-50/40 min-h-screen text-left selection:bg-[#D4F53C] selection:text-[#0A1128] relative">
 
-    <!-- ENHANCED GLOBAL BACKDROP BLUR PROCESSING SPINNER OVERLAY -->
+    <!-- LOADING OVERLAY WHILE SAVING ITEM -->
     <Transition name="fade">
       <div v-if="isSubmitting" class="fixed inset-0 bg-[#0A1128]/70 backdrop-blur-md z-[9999] flex flex-col items-center justify-center space-y-4 select-none pointer-events-auto">
         <div class="p-8 bg-white rounded-[32px] shadow-2xl flex flex-col items-center justify-center max-w-sm text-center border border-gray-100 animate-scale-up space-y-3">
@@ -456,8 +456,8 @@ const handlePublishProductSubmit = async () => {
             <Sparkles class="w-5 h-5 text-[#84cc16] absolute -top-1 -right-1 animate-pulse" />
           </div>
           <div class="space-y-1">
-            <h3 class="text-base font-black text-[#0A1128] tracking-tight">Publishing Catalog Item...</h3>
-            <p class="text-xs text-gray-400 font-medium leading-relaxed">Please wait while we stream specifications and assets to your secure database ledger.</p>
+            <h3 class="text-base font-black text-[#0A1128] tracking-tight">Saving Your Item...</h3>
+            <p class="text-xs text-gray-400 font-medium leading-relaxed">Please hold on while we upload your details and photos to your store.</p>
           </div>
         </div>
       </div>
@@ -465,24 +465,28 @@ const handlePublishProductSubmit = async () => {
 
     <div class="max-w-5xl mx-auto space-y-8 animate-fade-in" :class="{ 'opacity-40 pointer-events-none': isSubmitting }">
 
-      <!-- TOP INTERACTION CONSOLE ROUTING ACTION -->
+      <!-- BACK LINK -->
       <div class="flex items-center space-x-2">
         <NuxtLink to="/merchant/inventory" class="p-2.5 bg-white border border-gray-200/60 rounded-xl shadow-2xs hover:bg-gray-50 transition text-gray-400 hover:text-[#0A1128] flex items-center justify-center cursor-pointer">
           <ArrowLeft class="w-4 h-4" />
         </NuxtLink>
-        <span class="text-xs font-black text-gray-400 uppercase tracking-widest">Back to Catalog Inventory</span>
+        <span class="text-xs font-black text-gray-400 uppercase tracking-widest">Back to My Items</span>
       </div>
 
       <div class="space-y-1">
-        <h1 class="text-2xl sm:text-3xl font-black text-[#0A1128] tracking-tight">Upload Product Specification</h1>
-        <p class="text-sm text-gray-400">Publish new products, adjust localized prices, and map global product variations.</p>
+        <h1 class="text-2xl sm:text-3xl font-black text-[#0A1128] tracking-tight">
+          {{ isRestaurant ? 'Add New Food / Menu Item' : 'Add New Product' }}
+        </h1>
+        <p class="text-sm text-gray-400">
+          {{ isRestaurant ? 'Add a dish or drink, set your price, and add different portion sizes if needed.' : 'Add what you are selling, set your price, and add sizes, colors, or stock count.' }}
+        </p>
       </div>
 
       <!-- ERROR MESSAGE BANNER -->
       <div v-if="errorMessage" class="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs font-bold text-rose-800 flex items-center gap-3 animate-fade-in shadow-sm">
         <AlertCircle class="w-5 h-5 text-rose-600 shrink-0" />
         <div class="flex-1">
-          <span class="font-black uppercase tracking-wider block text-[10px] text-rose-600 mb-0.5">Catalog Submission Rejected</span>
+          <span class="font-black uppercase tracking-wider block text-[10px] text-rose-600 mb-0.5">Please Fix This</span>
           <span>{{ errorMessage }}</span>
         </div>
         <button @click="errorMessage = null" class="text-rose-400 hover:text-rose-700 bg-transparent border-0 cursor-pointer p-1">✕</button>
@@ -490,34 +494,47 @@ const handlePublishProductSubmit = async () => {
 
       <form @submit.prevent="handlePublishProductSubmit" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-        <!-- LEFT COLUMNS MAIN FORM ELEMENTS -->
+        <!-- LEFT COLUMN: MAIN FORM -->
         <div class="lg:col-span-2 space-y-6">
 
-          <!-- SECTION 1: CORE IDENTITY SPECIFICATION SHEET -->
+          <!-- SECTION 1: BASIC ITEM INFO -->
           <div class="bg-white p-6 rounded-[24px] border border-gray-100 shadow-xs space-y-4 relative group">
             <div class="absolute top-0 left-0 w-full h-[4px] bg-[#84cc16] rounded-t-full opacity-60"></div>
             <h2 class="text-xs font-black uppercase text-[#0A1128] tracking-wider flex items-center space-x-2 border-b border-gray-50 pb-2.5">
               <FileText class="w-4 h-4 text-[#84cc16]" />
-              <span>Core Specifications Identity</span>
+              <span>Basic Details</span>
             </h2>
 
             <div class="space-y-1.5">
-              <label class="text-[11px] font-black uppercase text-gray-400 tracking-wide">Product Item Title Label</label>
-              <input v-model="form.name" type="text" placeholder="e.g., HP EliteBook Core i7, Gourmet Fried Rice..." class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-4 py-3.5 text-xs font-semibold text-[#0A1128] focus:outline-none focus:border-[#0A1128] focus:bg-white transition shadow-2xs" required />
+              <label class="text-[11px] font-black uppercase text-gray-400 tracking-wide">
+                {{ isRestaurant ? 'Food or Drink Name *' : 'Product Name *' }}
+              </label>
+              <input
+                v-model="form.name"
+                type="text"
+                :placeholder="isRestaurant ? 'e.g., Jollof Rice & Chicken, Chapman, Shawarma' : 'e.g., HP Laptop, Ankara Gown, Sneakers'"
+                class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-4 py-3.5 text-xs font-semibold text-[#0A1128] focus:outline-none focus:border-[#0A1128] focus:bg-white transition shadow-2xs"
+                required
+              />
             </div>
 
             <div class="space-y-1.5">
-              <label class="text-[11px] font-black uppercase text-gray-400 tracking-wide">Item Specifications Description</label>
-              <textarea v-model="form.description" rows="4" placeholder="Brief high-level summary overview notes safely..." class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-4 py-3.5 text-xs font-semibold text-[#0A1128] focus:outline-none focus:border-[#0A1128] focus:bg-white transition shadow-2xs"></textarea>
+              <label class="text-[11px] font-black uppercase text-gray-400 tracking-wide">Short Description</label>
+              <textarea
+                v-model="form.description"
+                rows="4"
+                :placeholder="isRestaurant ? 'Tell buyers what comes with it, taste, or how it is prepared...' : 'Tell buyers what the item is made of, condition, or what is in the pack...'"
+                class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-4 py-3.5 text-xs font-semibold text-[#0A1128] focus:outline-none focus:border-[#0A1128] focus:bg-white transition shadow-2xs"
+              ></textarea>
             </div>
           </div>
 
-          <!-- SECTION 2: TECHNICAL SPECIFICATIONS (E-Commerce Only) -->
+          <!-- SECTION 2: ITEM DETAILS / SPECS (Store / E-Commerce Only) -->
           <div v-if="!isRestaurant" class="bg-white p-6 rounded-[24px] border border-gray-100 shadow-xs space-y-4">
             <div class="flex items-center justify-between border-b border-gray-50 pb-2.5">
               <h2 class="text-xs font-black uppercase text-[#0A1128] tracking-wider flex items-center space-x-2">
                 <Layers3 class="w-4 h-4 text-[#84cc16]" />
-                <span>Technical Key Specifications</span>
+                <span>Extra Details (Optional)</span>
               </h2>
               <button
                 @click="addFeatureRow"
@@ -525,12 +542,12 @@ const handlePublishProductSubmit = async () => {
                 class="text-xs bg-gray-50 border border-gray-200/60 hover:bg-[#D4F53C] hover:text-[#0A1128] text-[#0A1128] font-black px-3 py-1.5 rounded-lg flex items-center space-x-1 transition cursor-pointer"
               >
                 <Plus class="w-3.5 h-3.5 stroke-[3]" />
-                <span>Add Specification</span>
+                <span>Add Detail</span>
               </button>
             </div>
 
             <div v-if="form.key_features.length === 0" class="py-12 text-center border-2 border-dashed border-gray-100 rounded-2xl text-gray-400 font-medium text-xs bg-gray-50/20">
-              No technical key specifications mapped yet. Click "Add Specification" to populate bullet values.
+              No extra details added yet. Tap "Add Detail" to list things like RAM, battery life, fabric, or warranty.
             </div>
 
             <div v-else class="space-y-3 animate-fade-in">
@@ -545,13 +562,13 @@ const handlePublishProductSubmit = async () => {
                   <input
                     v-model="feature.title"
                     type="text"
-                    placeholder="e.g., Processor, RAM, Storage"
+                    placeholder="e.g., RAM, Material, Warranty"
                     class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-black text-[#0A1128] focus:outline-none focus:border-[#0A1128] shadow-2xs"
                   />
                   <input
                     v-model="feature.value"
                     type="text"
-                    placeholder="Specification value description payload..."
+                    placeholder="e.g., 16GB, Pure Cotton, 6 Months"
                     class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-600 sm:col-span-2 focus:outline-none focus:border-[#0A1128] shadow-2xs"
                   />
                 </div>
@@ -567,105 +584,105 @@ const handlePublishProductSubmit = async () => {
             </div>
           </div>
 
-          <!-- SECTION 3: CATEGORIZATION AND BRANDS LOGS MAPS -->
+          <!-- SECTION 3: CATEGORY & BRAND -->
           <div class="bg-white p-6 rounded-[24px] border border-gray-100 shadow-xs space-y-4">
             <h2 class="text-xs font-black uppercase text-[#0A1128] tracking-wider flex items-center space-x-2 border-b border-gray-50 pb-2.5">
               <Tag class="w-4 h-4 text-[#84cc16]" />
-              <span>Categorization & Brand Logs</span>
+              <span>Category & Brand</span>
             </h2>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="space-y-1.5">
-                <label class="text-[11px] font-black uppercase text-gray-400 tracking-wide">Primary Store Department</label>
+                <label class="text-[11px] font-black uppercase text-gray-400 tracking-wide">Your Business Type</label>
                 <div class="w-full bg-gray-100/70 border border-gray-200/40 rounded-xl px-4 py-3.5 text-xs font-black text-gray-500 capitalize select-none flex items-center space-x-2">
                   <template v-if="isRestaurant">
                     <Utensils class="w-4 h-4 text-emerald-600 stroke-[2.5]" />
-                    <span>Restaurant</span>
+                    <span>Food / Restaurant</span>
                   </template>
                   <template v-else>
                     <ShoppingBag class="w-4 h-4 text-blue-600 stroke-[2.5]" />
                     <span>
-                      E-Commerce Retail
+                      Shop / Store
                       <span v-if="ecommerceSubCategory" class="text-[#0A1128]">• {{ ecommerceSubCategory }}</span>
                     </span>
                   </template>
                 </div>
               </div>
 
-              <!-- RESTAURANT CATEGORY SELECTOR (Driven by Backend API) -->
+              <!-- RESTAURANT MENU CATEGORY -->
               <div v-if="isRestaurant" class="space-y-1.5">
                 <label class="text-[11px] font-black uppercase text-gray-500 tracking-wide flex items-center justify-between">
-                  <span>Menu Type Category *</span>
+                  <span>Food Section *</span>
                   <Loader2 v-if="dropdownsLoading" class="w-3 h-3 animate-spin text-gray-400" />
                 </label>
                 <select v-model="form.sub_category_id" class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-4 py-3.5 text-xs font-black text-[#0A1128] focus:outline-none cursor-pointer shadow-2xs">
-                  <option value="" disabled>Select Menu Category</option>
+                  <option value="" disabled>Choose Food Section</option>
                   <option v-for="cat in restaurantCategoryDropdown" :key="cat.id" :value="String(cat.id)">
                     {{ cat.name }}
                   </option>
-                  <option value="CUSTOM">Add Custom Subcategory...</option>
+                  <option value="CUSTOM">Type My Own Section...</option>
                 </select>
               </div>
 
-              <!-- E-COMMERCE SUBCATEGORY DROPDOWN -->
+              <!-- STORE SUBCATEGORY -->
               <div v-else class="space-y-1.5">
                 <label class="text-[11px] font-black uppercase text-gray-500 tracking-wide flex items-center justify-between">
-                  <span>Niche Storefront Subcategory</span>
+                  <span>Item Group</span>
                   <Loader2 v-if="dropdownsLoading" class="w-3 h-3 animate-spin text-gray-400" />
                 </label>
                 <select v-model="form.sub_category_id" class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-4 py-3.5 text-xs font-black text-[#0A1128] focus:outline-none cursor-pointer shadow-2xs">
-                  <option value="">Select Subcategory Tier</option>
+                  <option value="">Choose Item Group</option>
                   <option v-for="sc in subCategoryDropdown" :key="sc?.id" :value="String(sc?.id)">{{ sc?.name }}</option>
-                  <option value="CUSTOM">Add Custom Subcategory...</option>
+                  <option value="CUSTOM">Type My Own Group...</option>
                 </select>
               </div>
             </div>
 
-            <!-- Custom Subcategory / Brand selections -->
+            <!-- Custom Subcategory / Brand inputs -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div v-if="form.sub_category_id === 'CUSTOM'" class="space-y-1.5 animate-slide-in" :class="{'sm:col-span-2': isRestaurant}">
-                <label class="text-[11px] font-black uppercase text-amber-600 tracking-wide">New Custom {{ isRestaurant ? 'Menu Category' : 'Subcategory' }} Label</label>
-                <input v-model="form.new_sub_category_name" type="text" :placeholder="isRestaurant ? 'e.g., Burgers, Pastries, Grills' : 'e.g., Laptops, Gadgets'" class="w-full bg-white border border-amber-200 rounded-xl px-4 py-3.5 text-xs font-semibold text-[#0A1128] focus:outline-none bg-amber-50/10 shadow-2xs" required />
+                <label class="text-[11px] font-black uppercase text-amber-600 tracking-wide">New {{ isRestaurant ? 'Food Section' : 'Item Group' }} Name</label>
+                <input v-model="form.new_sub_category_name" type="text" :placeholder="isRestaurant ? 'e.g., Rice Dishes, Grills, Drinks' : 'e.g., Phones, Shoes, Bags'" class="w-full bg-white border border-amber-200 rounded-xl px-4 py-3.5 text-xs font-semibold text-[#0A1128] focus:outline-none bg-amber-50/10 shadow-2xs" required />
               </div>
 
               <div v-if="!isRestaurant" class="space-y-1.5">
-                <label class="text-[11px] font-black uppercase text-gray-500 tracking-wide">Brand Authorization Track</label>
+                <label class="text-[11px] font-black uppercase text-gray-500 tracking-wide">Brand Name</label>
                 <select v-model="form.brand_selection" class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-4 py-3.5 text-xs font-black text-[#0A1128] focus:outline-none cursor-pointer shadow-2xs">
-                  <option value="">Select Global Brand Line</option>
+                  <option value="">Choose Brand</option>
                   <option v-for="br in brandDropdown" :key="br.id" :value="String(br.id)">{{ br.name }}</option>
-                  <option value="CUSTOM">Add Custom Brand...</option>
+                  <option value="CUSTOM">Type My Own Brand...</option>
                 </select>
               </div>
 
               <div v-if="!isRestaurant && form.brand_selection === 'CUSTOM'" class="space-y-1.5 animate-slide-in">
-                <label class="text-[11px] font-black uppercase text-amber-600 tracking-wide">New Brand Unique Name</label>
-                <input v-model="form.new_brand_name" type="text" placeholder="e.g., Apple, Dell" class="w-full bg-white border border-amber-200 rounded-xl px-4 py-3.5 text-xs font-semibold text-[#0A1128] focus:outline-none bg-amber-50/10 shadow-2xs" required />
+                <label class="text-[11px] font-black uppercase text-amber-600 tracking-wide">New Brand Name</label>
+                <input v-model="form.new_brand_name" type="text" placeholder="e.g., Samsung, Nike, Zara" class="w-full bg-white border border-amber-200 rounded-xl px-4 py-3.5 text-xs font-semibold text-[#0A1128] focus:outline-none bg-amber-50/10 shadow-2xs" required />
               </div>
             </div>
           </div>
 
-          <!-- SECTION 4: RESTAURANT MENU OPTIONS (SIZES / PORTIONS) -->
+          <!-- SECTION 4: RESTAURANT PORTIONS / SIZES -->
           <div v-if="isRestaurant" class="bg-white p-6 rounded-[24px] border border-gray-100 shadow-xs space-y-4">
             <div class="flex items-center justify-between border-b border-gray-50 pb-2.5">
               <h2 class="text-xs font-black uppercase text-[#0A1128] tracking-wider flex items-center space-x-2">
                 <Utensils class="w-4 h-4 text-[#84cc16]" />
-                <span>Menu Item Pricing Tiers / Sizes</span>
+                <span>Portions & Sizes (Optional)</span>
               </h2>
               <button @click="addMenuOptionRow" type="button" class="text-xs bg-gray-50 border border-gray-200/60 hover:bg-[#D4F53C] hover:text-[#0A1128] text-[#0A1128] font-black px-3 py-1.5 rounded-lg flex items-center space-x-1 cursor-pointer">
                 <Plus class="w-3.5 h-3.5 stroke-[3]" />
-                <span>Add Portion Option</span>
+                <span>Add Size / Portion</span>
               </button>
             </div>
 
             <div v-if="menuOptions.length === 0" class="py-10 text-center border-2 border-dashed border-gray-100 rounded-2xl text-gray-400 font-medium text-xs bg-gray-50/20">
-              Optional: Add different portions or sizes with specific prices (e.g., "Big Piece", "Small Piece", "Full Portion").
+              Optional: Add different sizes or portions with their own prices (for example, "Small", "Big", or "Takeaway Pack").
             </div>
 
             <div v-else class="space-y-3 animate-fade-in">
               <div v-for="(opt, idx) in menuOptions" :key="idx" class="flex items-center space-x-3 bg-gray-50/50 p-3.5 rounded-2xl border border-gray-100">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
-                  <input v-model="opt.name" type="text" placeholder="Option Name (e.g., Big Piece)" class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-black text-[#0A1128] focus:outline-none focus:border-[#0A1128]" />
-                  <input v-model.number="opt.price" type="number" step="0.01" placeholder="Price (₦)" class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-black text-emerald-700 focus:outline-none focus:border-[#0A1128]" />
+                  <input v-model="opt.name" type="text" placeholder="Size name (e.g., Big Piece, 1 Plate)" class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-black text-[#0A1128] focus:outline-none focus:border-[#0A1128]" />
+                  <input v-model.number="opt.price" type="number" step="0.01" placeholder="Price in Naira (₦)" class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-black text-emerald-700 focus:outline-none focus:border-[#0A1128]" />
                 </div>
                 <button @click="removeMenuOptionRow(idx)" type="button" class="text-gray-400 hover:text-rose-600 p-2 bg-white border border-gray-200 rounded-xl transition shadow-xs shrink-0 cursor-pointer">
                   <Trash2 class="w-4 h-4" />
@@ -674,21 +691,21 @@ const handlePublishProductSubmit = async () => {
             </div>
           </div>
 
-          <!-- SECTION 5: PHOTO GALLERY (E-Commerce Only) -->
+          <!-- SECTION 5: MORE PHOTOS (Store / E-Commerce Only) -->
           <div v-if="!isRestaurant" class="bg-white p-6 rounded-[24px] border border-gray-100 shadow-xs space-y-4">
             <div class="flex items-center justify-between border-b border-gray-50 pb-2.5">
               <h2 class="text-xs font-black uppercase text-[#0A1128] tracking-wider flex items-center space-x-2">
                 <ImageIcon class="w-4 h-4 text-[#84cc16]" />
-                <span>Secondary Image Showcase Gallery</span>
+                <span>More Photos (Optional)</span>
               </h2>
               <button @click="addGalleryRowSlot" type="button" class="text-xs bg-gray-50 border border-gray-200/60 hover:bg-[#D4F53C] hover:text-[#0A1128] text-[#0A1128] font-black px-3 py-1.5 rounded-lg flex items-center space-x-1 transition cursor-pointer">
                 <Plus class="w-3.5 h-3.5 stroke-[3]" />
-                <span>Add Photo Slot</span>
+                <span>Add Photo</span>
               </button>
             </div>
 
             <div v-if="galleryImages.length === 0" class="py-8 text-center border-2 border-dashed border-gray-100 rounded-2xl text-gray-400 font-medium text-xs bg-gray-50/10">
-              No secondary gallery assets mapped yet. Click "Add Photo Slot" to populate media listings.
+              No extra photos yet. Tap "Add Photo" to show more angles of your item.
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-fade-in" v-else>
@@ -699,8 +716,8 @@ const handlePublishProductSubmit = async () => {
                   <img v-if="img.preview" :src="img.preview" class="w-full h-full object-cover" />
                   <template v-else>
                     <UploadCloud class="w-7 h-7 text-gray-400 mb-1" />
-                    <span class="text-[10px] font-black text-gray-500">Upload Gallery Image</span>
-                    <span class="text-[9px] text-gray-400 font-medium mt-0.5">JPG, PNG, WEBP up to 5MB</span>
+                    <span class="text-[10px] font-black text-gray-500">Pick Photo</span>
+                    <span class="text-[9px] text-gray-400 font-medium mt-0.5">JPG, PNG, WEBP • Max 5MB</span>
                     <input
                       @change="handleGalleryFileSelection($event, idx)"
                       type="file"
@@ -710,35 +727,35 @@ const handlePublishProductSubmit = async () => {
                   </template>
                 </div>
 
-                <input v-model="img.caption" type="text" placeholder="Caption label (e.g., Back Panel Profile)..." class="w-full bg-white border border-gray-200/80 rounded-xl px-3 py-2 text-[11px] font-semibold text-[#0A1128] focus:outline-none shadow-2xs" />
+                <input v-model="img.caption" type="text" placeholder="Short note (e.g., Back view, Inside)..." class="w-full bg-white border border-gray-200/80 rounded-xl px-3 py-2 text-[11px] font-semibold text-[#0A1128] focus:outline-none shadow-2xs" />
               </div>
             </div>
           </div>
 
-          <!-- SECTION 6: ADVANCED VARIATION SKU MATRIX (E-Commerce Only) -->
+          <!-- SECTION 6: SIZES, COLORS & STOCK (Store / E-Commerce Only) -->
           <div v-if="!isRestaurant" class="bg-white p-6 rounded-[24px] border border-gray-100 shadow-xs space-y-6">
             <div class="flex items-center justify-between border-b border-gray-50 pb-2.5">
               <h2 class="text-xs font-black uppercase text-[#0A1128] tracking-wider flex items-center space-x-2">
                 <Layers3 class="w-4 h-4 text-[#84cc16]" />
-                <span>Product Options Track Configurations</span>
+                <span>Sizes, Colors & Stock (Optional)</span>
               </h2>
               <button @click="addVariantOption" type="button" class="text-xs bg-gray-50 border border-gray-200/60 hover:bg-[#D4F53C] hover:text-[#0A1128] text-[#0A1128] font-black px-3 py-1.5 rounded-lg flex items-center space-x-1 cursor-pointer">
                 <Plus class="w-3.5 h-3.5 stroke-[3]" />
-                <span>Add Option Track</span>
+                <span>Add Option</span>
               </button>
             </div>
 
-            <!-- OPTIONS CONTROL PANELS LOOP -->
+            <!-- OPTION GROUPS -->
             <div v-for="(opt, oIdx) in variantOptions" :key="oIdx" class="p-5 border border-gray-200/60 bg-gray-50/40 rounded-2xl space-y-4 relative animate-slide-in bg-white">
               <button @click="removeVariantOption(oIdx)" type="button" class="absolute top-4 right-4 text-gray-400 hover:text-rose-600 p-1.5 transition rounded-lg hover:bg-gray-50"><Trash2 class="w-4 h-4" /></button>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                 <div class="space-y-1.5">
-                  <label class="text-[10px] font-black uppercase text-gray-400">Option Track Context</label>
-                  <input v-model="opt.name" @input="computeSKUMatrixGrid" type="text" placeholder="e.g., Memory, Color, Size" class="w-full bg-white border border-gray-200/80 rounded-xl px-3 py-2.5 text-xs font-bold text-[#0A1128] focus:outline-none shadow-2xs" />
+                  <label class="text-[10px] font-black uppercase text-gray-400">Option Name</label>
+                  <input v-model="opt.name" @input="computeSKUMatrixGrid" type="text" placeholder="e.g., Color, Size, Storage" class="w-full bg-white border border-gray-200/80 rounded-xl px-3 py-2.5 text-xs font-bold text-[#0A1128] focus:outline-none shadow-2xs" />
                 </div>
                 <div class="space-y-1.5 sm:col-span-2">
-                  <label class="text-[10px] font-black uppercase text-gray-400">Inject Value Attributes Tags (Hit Enter Key)</label>
-                  <input v-model="opt.valInput" @keydown.enter.prevent="addTagValue(oIdx)" type="text" placeholder="Type property specification term and hit enter..." class="w-full bg-white border border-gray-200/80 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#0A1128] focus:outline-none shadow-2xs" />
+                  <label class="text-[10px] font-black uppercase text-gray-400">Choices (Type one and press Enter)</label>
+                  <input v-model="opt.valInput" @keydown.enter.prevent="addTagValue(oIdx)" type="text" placeholder="e.g., Red, Blue, XL — then press Enter..." class="w-full bg-white border border-gray-200/80 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#0A1128] focus:outline-none shadow-2xs" />
                 </div>
               </div>
               <div v-if="opt.values.length > 0" class="flex flex-wrap gap-1.5 pt-1">
@@ -749,9 +766,9 @@ const handlePublishProductSubmit = async () => {
               </div>
             </div>
 
-            <!-- INDIVIDUAL SKU GENERATED VARIANT MATRIX HUB BOARD -->
+            <!-- GENERATED COMBINATIONS -->
             <div v-if="skuItems.length > 0" class="space-y-3 pt-2 animate-fade-in">
-              <span class="text-[10px] font-black uppercase tracking-widest text-gray-400 block pl-0.5">Generated Variant SKU Target Allocations Matrix</span>
+              <span class="text-[10px] font-black uppercase tracking-widest text-gray-400 block pl-0.5">Stock & Price for Each Choice</span>
               <div class="border border-gray-100 rounded-2xl overflow-hidden divide-y divide-gray-100 shadow-sm bg-white">
                 <div v-for="(sku, sIdx) in skuItems" :key="sIdx" class="p-5 flex flex-col space-y-4 text-xs font-semibold hover:bg-gray-50/30 transition">
 
@@ -762,7 +779,7 @@ const handlePublishProductSubmit = async () => {
 
                     <div class="flex items-center space-x-2">
                       <span class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1">
-                        <Flame class="w-3 h-3 text-rose-500" /> Variant Discount Drop
+                        <Flame class="w-3 h-3 text-rose-500" /> Promo Price for This Choice
                       </span>
                       <button @click="sku.bonanza_mode = !sku.bonanza_mode" type="button" class="focus:outline-none cursor-pointer transition active:scale-95 border-0 bg-transparent">
                         <ToggleRight v-if="sku.bonanza_mode" class="w-7 h-7 text-rose-600" />
@@ -773,20 +790,20 @@ const handlePublishProductSubmit = async () => {
 
                   <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-1">
                     <div class="space-y-1">
-                      <label class="text-[9px] uppercase font-black text-gray-400 tracking-wider">Available Stock Volume</label>
-                      <input type="number" v-model="sku.stock_qty" placeholder="Units Volume" class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-3 py-2.5 text-center text-xs font-black text-[#0A1128] focus:outline-none focus:bg-white focus:border-[#0A1128]" />
+                      <label class="text-[9px] uppercase font-black text-gray-400 tracking-wider">Quantity Available</label>
+                      <input type="number" v-model="sku.stock_qty" placeholder="e.g., 10" class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-3 py-2.5 text-center text-xs font-black text-[#0A1128] focus:outline-none focus:bg-white focus:border-[#0A1128]" />
                     </div>
 
                     <div class="space-y-1">
-                      <label class="text-[9px] uppercase font-black text-gray-400 tracking-wider">Base Specification Price Override (₦)</label>
-                      <input type="number" v-model="sku.price_override" placeholder="Base Specification Cost" class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-3 py-2.5 text-center text-xs font-black text-[#0A1128] focus:outline-none focus:bg-white focus:border-[#0A1128]" />
+                      <label class="text-[9px] uppercase font-black text-gray-400 tracking-wider">Custom Price (₦) (Optional)</label>
+                      <input type="number" v-model="sku.price_override" placeholder="Uses main price if blank" class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-3 py-2.5 text-center text-xs font-black text-[#0A1128] focus:outline-none focus:bg-white focus:border-[#0A1128]" />
                     </div>
 
                     <div v-if="sku.bonanza_mode" class="space-y-1 sm:col-span-2 animate-slide-in">
                       <label class="text-[9px] uppercase font-black text-rose-600 tracking-wider flex items-center gap-1">
-                        <AlertCircle class="w-3 h-3 text-rose-600" /> Variant Promotional Price (₦)
+                        <AlertCircle class="w-3 h-3 text-rose-600" /> Promo Price (₦)
                       </label>
-                      <input type="number" v-model="sku.discount_price" placeholder="Promo Rate" class="w-full bg-rose-50/10 border border-rose-200 rounded-xl px-3 py-2.5 text-center text-xs font-black text-rose-700 focus:outline-none focus:border-rose-400" />
+                      <input type="number" v-model="sku.discount_price" placeholder="Enter promo price" class="w-full bg-rose-50/10 border border-rose-200 rounded-xl px-3 py-2.5 text-center text-xs font-black text-rose-700 focus:outline-none focus:border-rose-400" />
                     </div>
                   </div>
                 </div>
@@ -795,25 +812,25 @@ const handlePublishProductSubmit = async () => {
           </div>
         </div>
 
-        <!-- RIGHT SIDEBAR COLUMN CONTROLS PANELS -->
+        <!-- RIGHT SIDEBAR: PRICE & PHOTO -->
         <div class="space-y-6">
 
-          <!-- SECTION 7: GLOBAL PRODUCT PRICE HUB SETTINGS -->
+          <!-- SECTION 7: PRICE & PROMO -->
           <div class="bg-white p-6 rounded-[24px] border border-gray-100 shadow-xs space-y-4">
             <h2 class="text-xs font-black uppercase text-[#0A1128] tracking-wider flex items-center space-x-2 border-b border-gray-50 pb-2.5">
               <Coins class="w-4 h-4 text-[#84cc16]" />
-              <span>Global Parent Pricing</span>
+              <span>Price & Promo</span>
             </h2>
 
             <div class="space-y-1.5">
-              <label class="text-[11px] font-black uppercase text-gray-400 tracking-wide">Base Retail Markdown Price (₦)</label>
-              <input v-model="form.price" type="number" step="0.01" class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-4 py-3 text-sm font-black text-[#0A1128] focus:outline-none focus:border-[#0A1128] focus:bg-white transition shadow-2xs" required />
+              <label class="text-[11px] font-black uppercase text-gray-400 tracking-wide">Price in Naira (₦) *</label>
+              <input v-model="form.price" type="number" step="0.01" placeholder="e.g., 5000" class="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl px-4 py-3 text-sm font-black text-[#0A1128] focus:outline-none focus:border-[#0A1128] focus:bg-white transition shadow-2xs" required />
             </div>
 
             <div class="flex items-center justify-between pt-3 border-t border-gray-100">
               <div class="text-left space-y-0.5">
-                <span class="text-[11px] font-black uppercase text-gray-400 tracking-wide block">Global Bonanza Clearance</span>
-                <span class="text-[10px] text-gray-400 font-medium block">Markdown all un-overridden options.</span>
+                <span class="text-[11px] font-black uppercase text-gray-400 tracking-wide block">Put on Promo / Discount</span>
+                <span class="text-[10px] text-gray-400 font-medium block">Show a lower promo price to buyers.</span>
               </div>
               <button @click="form.bonanza_mode = !form.bonanza_mode" type="button" class="focus:outline-none cursor-pointer transition-transform active:scale-95 border-0 bg-transparent">
                 <ToggleRight v-if="form.bonanza_mode" class="w-8 h-8 text-[#84cc16]" />
@@ -824,15 +841,15 @@ const handlePublishProductSubmit = async () => {
             <div v-if="form.bonanza_mode" class="space-y-1.5 pt-2 border-t border-dashed border-gray-100 animate-slide-in">
               <label class="text-[11px] font-black uppercase text-amber-600 tracking-wide flex items-center space-x-1">
                 <AlertCircle class="w-3.5 h-3.5" />
-                <span>Global Discount Rate (₦)</span>
+                <span>Promo Price (₦)</span>
               </label>
-              <input v-model="form.discount_price" type="number" step="0.01" class="w-full bg-amber-50/20 border border-amber-200 rounded-xl px-4 py-3 text-sm font-black text-amber-700 focus:outline-none shadow-2xs" />
+              <input v-model="form.discount_price" type="number" step="0.01" placeholder="e.g., 4200" class="w-full bg-amber-50/20 border border-amber-200 rounded-xl px-4 py-3 text-sm font-black text-amber-700 focus:outline-none shadow-2xs" />
             </div>
           </div>
 
-          <!-- SECTION 8: PRIMARY HERO BRAND SHOWCASE DISPLAY FILE UPLOAD GRID -->
+          <!-- SECTION 8: MAIN PHOTO -->
           <div class="bg-white p-6 rounded-[24px] border border-gray-100 shadow-xs space-y-4">
-            <h2 class="text-xs font-black uppercase text-[#0A1128] tracking-wider border-b border-gray-50 pb-2.5">Primary Image</h2>
+            <h2 class="text-xs font-black uppercase text-[#0A1128] tracking-wider border-b border-gray-50 pb-2.5">Main Photo</h2>
 
             <div class="relative group border-2 border-dashed border-gray-200 hover:border-[#0A1128] rounded-2xl p-4 min-h-[180px] bg-gray-50/40 overflow-hidden flex flex-col items-center justify-center transition">
               <template v-if="primaryImagePreview">
@@ -841,8 +858,8 @@ const handlePublishProductSubmit = async () => {
               </template>
               <template v-else>
                 <UploadCloud class="w-8 h-8 text-gray-400 mb-2 transition group-hover:text-[#0A1128]" />
-                <span class="text-xs font-black text-gray-600 text-center">Upload Primary Image</span>
-                <span class="text-[10px] text-gray-400 font-medium mt-0.5">JPG, PNG, WEBP source files up to 5MB</span>
+                <span class="text-xs font-black text-gray-600 text-center">Upload Main Photo</span>
+                <span class="text-[10px] text-gray-400 font-medium mt-0.5">JPG, PNG, WEBP • Up to 5MB</span>
                 <input
                   @change="handlePrimaryImageUpload"
                   type="file"
@@ -853,12 +870,12 @@ const handlePublishProductSubmit = async () => {
             </div>
           </div>
 
-          <!-- SYSTEM INTERACTIVE CORE CONSOLE FIRING ACTIONS SUBMIT BUTTON BOARDS -->
+          <!-- SUBMIT BUTTONS -->
           <div class="space-y-3">
             <button :disabled="isSubmitting" type="submit" class="w-full bg-[#0A1128] hover:bg-opacity-95 text-white font-black text-xs py-4 rounded-xl shadow-md transition flex items-center justify-center space-x-2 disabled:bg-gray-300 disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer border-0 outline-none">
               <Loader2 v-if="isSubmitting" class="w-4 h-4 animate-spin text-white" />
               <Save v-else class="w-4 h-4 text-white" />
-              <span>{{ isSubmitting ? 'Publishing Product...' : 'Publish Inventory Specification' }}</span>
+              <span>{{ isSubmitting ? 'Saving Item...' : (isRestaurant ? 'Add to Menu' : 'Add Product') }}</span>
             </button>
 
             <NuxtLink to="/merchant/inventory" class="w-full bg-white hover:bg-gray-50 border border-gray-200 text-gray-400 font-black text-xs py-4 rounded-xl shadow-2xs transition flex items-center justify-center cursor-pointer">

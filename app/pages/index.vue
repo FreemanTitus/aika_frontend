@@ -27,12 +27,12 @@ import PopularRestaurants from '~/components/public/PopularRestaurants.vue'
 import ShopLocalStores from '~/components/public/ShopLocalStores.vue'
 
 useHead({
-  title: 'Aika | Food Delivery, Gadgets, Apparel, Appliances & Instant Bike Runs',
+  title: 'Aika | Food Delivery, Gadgets, Clothes, Appliances & Quick Bike Runs',
   meta: [
     {
       name: 'description',
       content:
-        'Order hot meals from top restaurants, shop Gadgets & Tech, Clothing & Apparel, Home Appliances, Beauty & Cosmetics, or book instant bike runs with Aika.'
+        'Order hot meals from top restaurants, shop gadgets, clothes, home appliances, beauty & body sprays, or book fast bike deliveries with Aika.'
     }
   ]
 })
@@ -55,7 +55,7 @@ const isLoadingFaqs = ref(true)
 const isSubmittingReview = ref(false)
 
 // ============================================================================
-// 1. GLOVO-STYLE INTERACTIVE SEARCH & LEFT ANIMATED IMAGE SHOWCASE
+// 1. INTERACTIVE SEARCH & LEFT ANIMATED IMAGE SHOWCASE
 // ============================================================================
 const searchQuery = ref('')
 const deliveryLocation = ref('')
@@ -80,7 +80,7 @@ const leftHeroSlides = [
     image: '/gif/gadget.png'
   },
   {
-    label: 'Clothing & Apparel',
+    label: 'Clothes & Wear',
     image: '/gif/apparel.png'
   },
   {
@@ -88,7 +88,7 @@ const leftHeroSlides = [
     image: '/gif/appliance.png'
   },
   {
-    label: 'Beauty & Cosmetics',
+    label: 'Beauty & Makeup',
     image: '/gif/cosmetic.png'
   },
   {
@@ -96,7 +96,7 @@ const leftHeroSlides = [
     image: '/gif/perfume.png'
   },
   {
-    label: 'Fast Deliveries',
+    label: 'Fast Bike Delivery',
     image: '/gif/rider.png'
   }
 ]
@@ -105,7 +105,7 @@ const activeLeftSlide = ref(0)
 let leftSlideTimer: ReturnType<typeof setInterval> | null = null
 
 // ============================================================================
-// 2. REVIEWS & FAQS (LIVE DJANGO NINJA API INTEGRATION)
+// 2. REVIEWS & FAQS (LIVE API INTEGRATION)
 // ============================================================================
 const reviews = ref<any[]>([])
 const faqs = ref<any[]>([])
@@ -129,7 +129,7 @@ const isReviewModalOpen = ref(false)
 const isSuccessModalOpen = ref(false)
 const reviewForm = ref({
   name: '',
-  role: 'Customer / Vendor',
+  role: 'Customer or Shop Owner',
   comment: ''
 })
 
@@ -147,13 +147,13 @@ const handleReviewSubmit = async () => {
       body: reviewForm.value
     })
     isReviewModalOpen.value = false
-    reviewForm.value = { name: '', role: 'Customer / Vendor', comment: '' }
+    reviewForm.value = { name: '', role: 'Customer or Shop Owner', comment: '' }
     isSuccessModalOpen.value = true
   } catch (err: any) {
     feedbackModal.value = {
       isOpen: true,
-      title: 'Submission Failed',
-      message: err?.data?.detail || 'Failed to submit review. Please try again.',
+      title: 'Could Not Send Review',
+      message: err?.data?.detail || 'We could not send your review. Please try again.',
       type: 'error'
     }
   } finally {
@@ -167,7 +167,7 @@ const fetchReviews = async () => {
     const res: any = await $fetch(`${apiBase}/api/v1/public/reviews`)
     reviews.value = res?.reviews || []
   } catch (err) {
-    console.error('Failed to fetch customer reviews', err)
+    console.error('Failed to load reviews:', err)
   } finally {
     isLoadingReviews.value = false
   }
@@ -179,7 +179,7 @@ const fetchFaqs = async () => {
     const res: any = await $fetch(`${apiBase}/api/v1/public/faqs`)
     faqs.value = res?.faqs || []
   } catch (err) {
-    console.error('Failed to fetch FAQs', err)
+    console.error('Failed to load common questions:', err)
   } finally {
     isLoadingFaqs.value = false
   }
@@ -202,7 +202,7 @@ const fetchHomeFeed = async () => {
       productCategories.value = res.product_categories || []
     }
   } catch (err) {
-    console.error('Failed to load marketplace home feed:', err)
+    console.error('Failed to load home items:', err)
   } finally {
     isLoadingFeed.value = false
   }
@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
           <div class="lg:col-span-7 text-center lg:text-left space-y-5 min-w-0">
             <div class="inline-flex items-center gap-2 bg-[#0A1128] text-[#D4F53C] px-4 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider shadow-sm">
               <Bike class="w-3.5 h-3.5" />
-              <span>Food, Stores &amp; Instant Bike Runs</span>
+              <span>Food, Shops &amp; Fast Bike Runs</span>
             </div>
 
             <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-[#0A1128] leading-[1.05] tracking-tight">
@@ -287,10 +287,10 @@ onBeforeUnmount(() => {
             </h1>
 
             <p class="text-sm sm:text-base text-[#0A1128]/90 font-semibold max-w-xl mx-auto lg:mx-0">
-              Order hot meals, shop gadgets, apparel, home appliances &amp; beauty stores, or send a quick bike errand—even without a heavy sign-up.
+              Order hot meals, shop gadgets, clothes, home appliances &amp; beauty stores, or send a quick bike delivery—even without creating an account first.
             </p>
 
-            <!-- Unified Glovo-Style Split Search Bar -->
+            <!-- Unified Split Search Bar -->
             <form
               @submit.prevent="handleQuickSearch"
               class="mt-6 bg-white p-2 rounded-[26px] shadow-xl shadow-[#0A1128]/15 flex flex-col md:flex-row items-stretch md:items-center gap-2"
@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
                 <input
                   v-model="deliveryLocation"
                   type="text"
-                  placeholder="Area or landmark..."
+                  placeholder="Where should we deliver?"
                   class="w-full min-w-0 text-xs sm:text-sm font-bold text-[#0A1128] placeholder-gray-400 bg-transparent border-0 focus:outline-none"
                 />
               </div>
@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
                 <input
                   v-model="searchQuery"
                   type="text"
-                  placeholder="Jollof, gadgets, apparel..."
+                  placeholder="Search food, gadgets, clothes..."
                   class="w-full min-w-0 text-xs sm:text-sm font-bold text-[#0A1128] placeholder-gray-400 bg-transparent border-0 focus:outline-none"
                 />
               </div>
@@ -319,7 +319,7 @@ onBeforeUnmount(() => {
                 type="submit"
                 class="bg-[#0A1128] hover:bg-[#16224a] text-[#D4F53C] font-black px-6 py-3.5 rounded-[20px] text-xs uppercase tracking-wider transition cursor-pointer border-0 flex items-center justify-center gap-2 active:scale-95 shrink-0"
               >
-                <span>Explore</span>
+                <span>Search</span>
                 <ArrowRight class="w-4 h-4" />
               </button>
             </form>
@@ -329,13 +329,13 @@ onBeforeUnmount(() => {
         <!-- Compact Value Strip -->
         <div class="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-xs font-extrabold text-white/95">
           <span class="inline-flex items-center gap-1.5">
-            <Clock class="w-4 h-4" /> Fast local dispatch
+            <Clock class="w-4 h-4" /> Fast local delivery
           </span>
           <span class="inline-flex items-center gap-1.5">
-            <ShieldCheck class="w-4 h-4" /> Cash on delivery &amp; secure pay
+            <ShieldCheck class="w-4 h-4" /> Pay on delivery or online
           </span>
           <span class="inline-flex items-center gap-1.5">
-            <Bike class="w-4 h-4" /> Guest bike booking supported
+            <Bike class="w-4 h-4" /> Book a bike in seconds
           </span>
         </div>
       </div>
@@ -376,16 +376,16 @@ onBeforeUnmount(() => {
     <ShopLocalStores />
 
     <!-- =========================================================================
-         5. GLOVO-STYLE "TOGETHER WITH AIKA" PARTNER CARDS
+         5. "TOGETHER WITH AIKA" PARTNER CARDS
          ========================================================================= -->
     <section class="py-16 md:py-24 bg-[#F8FAFC] border-y border-gray-100">
       <div class="max-w-6xl mx-auto px-6">
         <div class="text-center max-w-xl mx-auto mb-12 space-y-2">
           <span class="text-[10px] font-black uppercase tracking-widest bg-[#D4F53C] text-[#0A1128] px-3.5 py-1 rounded-full inline-block">
-            Grow With Us
+            Work With Us
           </span>
           <h2 class="text-3xl sm:text-4xl font-black text-[#0A1128] tracking-tight">
-            Let’s move town together
+            Grow with Aika
           </h2>
         </div>
 
@@ -395,16 +395,16 @@ onBeforeUnmount(() => {
               <div class="w-12 h-12 rounded-2xl bg-[#0A1128] text-[#D4F53C] flex items-center justify-center">
                 <Bike class="w-6 h-6" />
               </div>
-              <h3 class="text-xl font-black text-[#0A1128]">Become a Rider</h3>
+              <h3 class="text-xl font-black text-[#0A1128]">Ride With Us</h3>
               <p class="text-xs sm:text-sm text-gray-500 font-medium leading-relaxed">
-                Ride full-time or part-time with transparent earnings, instant order alerts, and fast wallet payouts.
+                Deliver orders on your schedule, see clear pay upfront, and cash out straight to your wallet.
               </p>
             </div>
             <NuxtLink
               to="/rider/register"
               class="inline-flex items-center justify-center gap-2 bg-[#D4F53C] hover:bg-[#c5e82a] text-[#0A1128] font-black text-xs uppercase tracking-wider py-3.5 px-5 rounded-2xl transition no-underline"
             >
-              <span>Start Riding</span>
+              <span>Become a Rider</span>
               <ArrowRight class="w-4 h-4" />
             </NuxtLink>
           </div>
@@ -414,16 +414,16 @@ onBeforeUnmount(() => {
               <div class="w-12 h-12 rounded-2xl bg-[#D4F53C] text-[#0A1128] flex items-center justify-center">
                 <ShoppingBag class="w-6 h-6" />
               </div>
-              <h3 class="text-xl font-black text-white">Partner Your Store</h3>
+              <h3 class="text-xl font-black text-white">Sell Your Items</h3>
               <p class="text-xs sm:text-sm text-gray-300 font-medium leading-relaxed">
-                Whether you run a restaurant, gadget shop, apparel brand, appliance store, or beauty line—list your catalog and let Aika handle dispatch.
+                Run a restaurant, gadget shop, clothing line, appliance store, or beauty brand? List your items and reach nearby buyers while we handle delivery.
               </p>
             </div>
             <NuxtLink
               to="/merchant/register"
               class="inline-flex items-center justify-center gap-2 bg-[#D4F53C] hover:bg-[#c5e82a] text-[#0A1128] font-black text-xs uppercase tracking-wider py-3.5 px-5 rounded-2xl transition no-underline"
             >
-              <span>Open Storefront</span>
+              <span>Start Selling</span>
               <ArrowRight class="w-4 h-4" />
             </NuxtLink>
           </div>
@@ -433,16 +433,16 @@ onBeforeUnmount(() => {
               <div class="w-12 h-12 rounded-2xl bg-lime-100 text-[#0A1128] flex items-center justify-center">
                 <Package class="w-6 h-6" />
               </div>
-              <h3 class="text-xl font-black text-[#0A1128]">Join the Team</h3>
+              <h3 class="text-xl font-black text-[#0A1128]">Join Our Team</h3>
               <p class="text-xs sm:text-sm text-gray-500 font-medium leading-relaxed">
-                Help build reliable local commerce, dispatch operations, and tools for everyday businesses.
+                Help keep deliveries moving smoothly and support local shops and riders every day.
               </p>
             </div>
             <NuxtLink
               to="/careers"
               class="inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-[#0A1128] text-[#0A1128] hover:text-[#D4F53C] font-black text-xs uppercase tracking-wider py-3.5 px-5 rounded-2xl transition no-underline"
             >
-              <span>See Open Roles</span>
+              <span>View Jobs</span>
               <ArrowRight class="w-4 h-4" />
             </NuxtLink>
           </div>
@@ -458,10 +458,10 @@ onBeforeUnmount(() => {
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div class="space-y-2">
             <span class="text-[10px] font-black tracking-widest uppercase text-[#0A1128] bg-[#D4F53C] px-3.5 py-1 rounded-full inline-block">
-              Community Love
+              Reviews
             </span>
             <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-[#0A1128]">
-              Trusted Across Town
+              What People Say
             </h2>
           </div>
 
@@ -471,7 +471,7 @@ onBeforeUnmount(() => {
             class="text-xs font-black uppercase tracking-wider text-[#D4F53C] bg-[#0A1128] hover:bg-[#16224a] px-5 py-3.5 rounded-2xl transition shadow-md cursor-pointer inline-flex items-center gap-2 border-0 self-start sm:self-auto"
           >
             <MessageSquarePlus class="w-4 h-4" />
-            <span>Share Experience</span>
+            <span>Write a Review</span>
           </button>
         </div>
 
@@ -520,7 +520,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-else class="rounded-[28px] border border-gray-100 bg-gray-50 p-8 text-center">
-          <p class="text-xs sm:text-sm font-bold text-gray-400">No reviews yet. Be the first to share your experience!</p>
+          <p class="text-xs sm:text-sm font-bold text-gray-400">No reviews yet. Be the first to share what you think!</p>
         </div>
 
         <div v-if="!isLoadingReviews && reviews.length > 1" class="flex justify-end items-center space-x-2.5 mt-4">
@@ -549,9 +549,9 @@ onBeforeUnmount(() => {
       <div class="max-w-3xl mx-auto px-6">
         <div class="text-center mb-10 space-y-2">
           <span class="text-[10px] font-black tracking-widest uppercase text-[#0A1128] bg-[#D4F53C] px-3.5 py-1 rounded-full inline-block">
-            FAQ
+            Help &amp; Answers
           </span>
-          <h2 class="text-3xl font-black text-[#0A1128] tracking-tight">Quick Answers</h2>
+          <h2 class="text-3xl font-black text-[#0A1128] tracking-tight">Common Questions</h2>
         </div>
 
         <!-- FAQ Loader -->
@@ -594,7 +594,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-else class="rounded-2xl border border-gray-200/80 bg-gray-50/60 p-8 text-center">
-          <p class="text-xs sm:text-sm font-bold text-gray-400">No FAQs available right now.</p>
+          <p class="text-xs sm:text-sm font-bold text-gray-400">No common questions listed right now.</p>
         </div>
       </div>
     </section>
@@ -606,8 +606,8 @@ onBeforeUnmount(() => {
       <div class="w-full max-w-lg bg-white rounded-[32px] p-7 shadow-2xl space-y-5 text-[#0A1128]">
         <div class="flex items-center justify-between border-b border-gray-100 pb-4">
           <div>
-            <span class="text-[10px] font-black tracking-widest bg-[#D4F53C]/50 px-3 py-1 rounded-full uppercase">Community</span>
-            <h3 class="text-xl font-black mt-1">Share Your Experience</h3>
+            <span class="text-[10px] font-black tracking-widest bg-[#D4F53C]/50 px-3 py-1 rounded-full uppercase">Reviews</span>
+            <h3 class="text-xl font-black mt-1">Write a Review</h3>
           </div>
           <button
             type="button"
@@ -631,12 +631,12 @@ onBeforeUnmount(() => {
             />
           </div>
           <div>
-            <label class="block text-xs font-black text-gray-400 uppercase tracking-wider mb-1">Your Role</label>
+            <label class="block text-xs font-black text-gray-400 uppercase tracking-wider mb-1">Who You Are</label>
             <input
               v-model="reviewForm.role"
               type="text"
               required
-              placeholder="e.g. Food Lover / Store Owner"
+              placeholder="e.g. Customer or Shop Owner"
               class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-xs font-semibold focus:outline-none focus:border-[#0A1128]"
             />
           </div>
@@ -646,7 +646,7 @@ onBeforeUnmount(() => {
               v-model="reviewForm.comment"
               rows="3"
               required
-              placeholder="Tell us about your order or bike delivery..."
+              placeholder="Tell us about your food order, shopping, or bike delivery..."
               class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-xs font-semibold focus:outline-none focus:border-[#0A1128] resize-none"
             ></textarea>
           </div>
@@ -665,7 +665,7 @@ onBeforeUnmount(() => {
               class="w-2/3 py-3.5 bg-[#D4F53C] hover:bg-[#c3e334] font-black text-xs uppercase rounded-2xl shadow-md border-0 cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <Loader2 v-if="isSubmittingReview" class="w-4 h-4 animate-spin" />
-              <span>{{ isSubmittingReview ? 'Submitting...' : 'Submit Review' }}</span>
+              <span>{{ isSubmittingReview ? 'Sending...' : 'Send Review' }}</span>
             </button>
           </div>
         </form>
@@ -678,15 +678,15 @@ onBeforeUnmount(() => {
           <CheckCircle2 class="w-7 h-7 text-[#0A1128]" />
         </div>
         <div class="space-y-1.5">
-          <h3 class="text-xl font-black">Review Received!</h3>
-          <p class="text-xs text-gray-500 font-medium">Thank you! Your review will appear once approved.</p>
+          <h3 class="text-xl font-black">Thanks for Your Review!</h3>
+          <p class="text-xs text-gray-500 font-medium">We received it and will show it once approved.</p>
         </div>
         <button
           type="button"
           @click="isSuccessModalOpen = false"
           class="w-full py-3.5 bg-[#0A1128] text-[#D4F53C] font-black text-xs uppercase rounded-2xl border-0 cursor-pointer"
         >
-          Done
+          Close
         </button>
       </div>
     </div>
@@ -706,7 +706,7 @@ onBeforeUnmount(() => {
           @click="feedbackModal.isOpen = false"
           class="w-full py-3.5 bg-[#0A1128] text-[#D4F53C] font-black text-xs uppercase rounded-2xl border-0 cursor-pointer"
         >
-          Okay
+          OK
         </button>
       </div>
     </div>

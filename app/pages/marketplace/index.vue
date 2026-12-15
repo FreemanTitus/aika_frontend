@@ -152,9 +152,9 @@ type EcommerceCategoryKey = 'gadgets' | 'apparel' | 'appliances' | 'beauty'
 
 const ECOMMERCE_CATEGORY_LABELS: Record<EcommerceCategoryKey, string> = {
   gadgets: 'Gadgets & Tech',
-  apparel: 'Clothing & Apparel',
+  apparel: 'Clothes & Wear',
   appliances: 'Home Appliances',
-  beauty: 'Beauty & Cosmetics'
+  beauty: 'Beauty & Makeup'
 }
 
 const activeTab = ref<MarketTab>('restaurants')
@@ -314,7 +314,7 @@ const fetchVendors = async () => {
     })
     response.value = res
   } catch (err) {
-    console.error('Telemetry sync error:', err)
+    console.error('Marketplace fetch error:', err)
     error.value = true
   } finally {
     pending.value = false
@@ -539,8 +539,8 @@ const clearFilters = (): void => {
 // Tab definitions (labels + icons + counts)
 const tabs = computed(() => [
   { key: 'restaurants' as MarketTab, label: 'Restaurants', icon: Utensils, count: tabCounts.value.restaurants },
-  { key: 'ecommerce' as MarketTab, label: 'E-Commerce', icon: Shirt, count: tabCounts.value.ecommerce },
-  { key: 'others' as MarketTab, label: 'Services & Others', icon: Store, count: tabCounts.value.others }
+  { key: 'ecommerce' as MarketTab, label: 'Shops', icon: Shirt, count: tabCounts.value.ecommerce },
+  { key: 'others' as MarketTab, label: 'Services', icon: Store, count: tabCounts.value.others }
 ])
 
 // Hero content adapts to the active category
@@ -551,9 +551,9 @@ const hero = computed(() => {
       badge: 'Hot meals, delivered fast',
       title: 'Craving something good? Get fresh food in minutes.',
       pills: [
-        { icon: Bike, text: 'Instant dispatch' },
-        { icon: ShieldCheck, text: 'Verified kitchens' },
-        { icon: Clock, text: '15-30m delivery' }
+        { icon: Bike, text: 'Fast bike delivery' },
+        { icon: ShieldCheck, text: 'Trusted kitchens' },
+        { icon: Clock, text: '15–30 min delivery' }
       ]
     }
   }
@@ -563,25 +563,25 @@ const hero = computed(() => {
       : null
     return {
       badgeIcon: ShoppingBag,
-      badge: activeCatLabel ? `E-Commerce · ${activeCatLabel}` : 'Retail storefronts online',
+      badge: activeCatLabel ? `Shops · ${activeCatLabel}` : 'Local shops online',
       title: activeCatLabel
-        ? `Shop ${activeCatLabel.toLowerCase()} from local stores.`
-        : 'Shop top retail brands, straight from store to door.',
+        ? `Shop ${activeCatLabel.toLowerCase()} from nearby stores.`
+        : 'Shop everyday items from local stores straight to your door.',
       pills: [
-        { icon: PackageCheck, text: 'Direct merchant fulfillment' },
-        { icon: ShieldCheck, text: 'Verified sellers' },
-        { icon: Bike, text: 'Rider delivery' }
+        { icon: PackageCheck, text: 'Packed by the shop' },
+        { icon: ShieldCheck, text: 'Trusted sellers' },
+        { icon: Bike, text: 'Fast delivery' }
       ]
     }
   }
   return {
     badgeIcon: Wrench,
     badge: 'Local services & businesses',
-    title: 'Find verified local services and commercial partners.',
+    title: 'Find trusted local services and businesses near you.',
     pills: [
-      { icon: BadgeCheck, text: 'Certified providers' },
-      { icon: Handshake, text: 'Independent businesses' },
-      { icon: ShieldCheck, text: 'Vetted storefronts' }
+      { icon: BadgeCheck, text: 'Checked providers' },
+      { icon: Handshake, text: 'Local businesses' },
+      { icon: ShieldCheck, text: 'Reliable help' }
     ]
   }
 })
@@ -642,7 +642,7 @@ const retryCurrentView = () => {
           <!-- Category tabs with live counts -->
           <div
             role="tablist"
-            aria-label="Marketplace categories"
+            aria-label="Categories"
             class="no-scrollbar flex max-w-full items-center gap-1 self-start overflow-x-auto rounded-2xl border border-gray-200 bg-gray-100 p-1"
           >
             <button
@@ -671,8 +671,8 @@ const retryCurrentView = () => {
             <input
               v-model="searchQuery"
               type="text"
-              :placeholder="viewMode === 'vendors' ? 'Search vendor name or address...' : 'Search dishes, products, or vendors...'"
-              aria-label="Search marketplace"
+              :placeholder="viewMode === 'vendors' ? 'Search shop name or area...' : 'Search food, items, or shops...'"
+              aria-label="Search"
               class="w-full rounded-2xl border border-gray-200 bg-gray-50 py-3 pl-10 pr-10 text-xs font-semibold text-[#0A1128] placeholder-gray-400 transition-colors focus:border-[#0A1128] focus:bg-white focus:outline-none"
             />
             <button
@@ -697,7 +697,7 @@ const retryCurrentView = () => {
               <button
                 type="button"
                 @click="selectedEcommerceCategory = null"
-                aria-label="Clear category filter"
+                aria-label="Remove category filter"
                 class="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border-0 bg-[#0A1128]/15 text-[#0A1128] hover:bg-[#0A1128]/25"
               >
                 <X class="h-3 w-3" />
@@ -722,7 +722,7 @@ const retryCurrentView = () => {
               class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold outline-none transition-colors"
             >
               <Sparkles :class="featuredOnly ? 'text-[#D4F53C]' : 'text-gray-400'" class="h-3.5 w-3.5" />
-              Featured
+              Popular picks
             </button>
 
             <button
@@ -731,14 +731,14 @@ const retryCurrentView = () => {
               class="inline-flex cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2 py-1.5 text-[11px] font-bold text-emerald-700 outline-none hover:underline"
             >
               <X class="h-3 w-3" />
-              Clear all
+              Reset filters
             </button>
           </div>
 
-          <!-- Storefronts vs Dishes & Items Toggle -->
+          <!-- Shops vs Food & Items Toggle -->
           <div
             role="group"
-            aria-label="Display mode"
+            aria-label="View by"
             class="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-100 p-0.5"
           >
             <button
@@ -749,7 +749,7 @@ const retryCurrentView = () => {
               class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 py-1.5 text-[11px] font-bold outline-none transition-colors"
             >
               <LayoutGrid class="h-3.5 w-3.5" />
-              <span>Storefronts</span>
+              <span>{{ activeTab === 'restaurants' ? 'Restaurants' : 'Shops' }}</span>
             </button>
             <button
               type="button"
@@ -759,7 +759,7 @@ const retryCurrentView = () => {
               class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 py-1.5 text-[11px] font-bold outline-none transition-colors"
             >
               <UtensilsCrossed class="h-3.5 w-3.5" />
-              <span>{{ activeTab === 'restaurants' ? 'Dishes' : 'Items' }}</span>
+              <span>{{ activeTab === 'restaurants' ? 'Meals' : 'Items' }}</span>
             </button>
           </div>
         </div>
@@ -770,7 +770,7 @@ const retryCurrentView = () => {
     <main class="mx-auto max-w-7xl px-3.5 py-8 sm:px-8 md:py-10">
 
       <!-- Loading: 8-card shimmer skeleton -->
-      <div v-if="isCurrentViewLoading" class="space-y-6" aria-busy="true" aria-label="Loading marketplace">
+      <div v-if="isCurrentViewLoading" class="space-y-6" aria-busy="true" aria-label="Loading">
         <div class="shimmer h-7 w-48 rounded-lg"></div>
         <div class="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
           <div
@@ -801,16 +801,16 @@ const retryCurrentView = () => {
         <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
           <AlertCircle class="h-7 w-7" />
         </div>
-        <h3 class="text-base font-extrabold text-[#0A1128]">Connection Timeout</h3>
+        <h3 class="text-base font-extrabold text-[#0A1128]">Could Not Load</h3>
         <p class="text-xs leading-relaxed text-gray-500">
-          Could not fetch {{ viewMode === 'vendors' ? 'vendors' : 'items' }}.
+          We had trouble loading {{ viewMode === 'vendors' ? 'shops' : 'items' }}. Please check your connection and try again.
         </p>
         <button
           @click="retryCurrentView"
           class="inline-flex cursor-pointer items-center gap-2 rounded-xl border-0 bg-[#0A1128] px-5 py-3 text-xs font-bold text-white outline-none transition-colors hover:bg-[#16224a] focus-visible:ring-2 focus-visible:ring-[#D4F53C]"
         >
           <RefreshCw class="h-4 w-4" />
-          Retry Connection
+          Try Again
         </button>
       </div>
 
@@ -818,11 +818,13 @@ const retryCurrentView = () => {
       <div v-else-if="viewMode === 'vendors'" class="space-y-6">
         <div class="flex items-end justify-between gap-4">
           <div>
-            <h2 class="text-xl font-extrabold tracking-tight text-[#0A1128] sm:text-2xl">Available Storefronts</h2>
-            <p class="mt-1 text-xs font-medium text-gray-500">Showing active partners sorted by subscription value and reputation.</p>
+            <h2 class="text-xl font-extrabold tracking-tight text-[#0A1128] sm:text-2xl">
+              {{ activeTab === 'restaurants' ? 'Open Restaurants' : activeTab === 'ecommerce' ? 'Local Shops' : 'Local Services' }}
+            </h2>
+            <p class="mt-1 text-xs font-medium text-gray-500">Tap any card to view the full menu or item list.</p>
           </div>
           <span class="shrink-0 rounded-full bg-[#0A1128] px-3.5 py-1.5 text-xs font-extrabold text-[#D4F53C]">
-            {{ filteredVendors.length }} active
+            {{ filteredVendors.length }} {{ filteredVendors.length === 1 ? 'place' : 'places' }}
           </span>
         </div>
 
@@ -851,13 +853,13 @@ const retryCurrentView = () => {
             aria-live="polite"
           >
             <Loader2 class="h-4 w-4 animate-spin text-[#0A1128]" />
-            <span>Loading more storefronts...</span>
+            <span>Loading more...</span>
           </div>
           <p
             v-else-if="!hasMoreVendors && filteredVendors.length > VENDOR_BATCH_SIZE"
             class="text-xs font-medium text-gray-400"
           >
-            You've reached the end of available storefronts.
+            That's all of them for now.
           </p>
         </div>
 
@@ -870,9 +872,9 @@ const retryCurrentView = () => {
             <Building2 class="h-7 w-7 stroke-[1.5]" />
           </div>
           <div class="space-y-1.5">
-            <h4 class="text-base font-extrabold text-[#0A1128]">No Storefronts Found</h4>
+            <h4 class="text-base font-extrabold text-[#0A1128]">Nothing Matched</h4>
             <p class="mx-auto max-w-xs text-xs font-medium leading-relaxed text-gray-500">
-              We couldn't locate any active merchants matching your query inside this category right now.
+              No places matched your search or filters in this section.
             </p>
           </div>
           <button
@@ -881,7 +883,7 @@ const retryCurrentView = () => {
             class="inline-flex cursor-pointer items-center gap-2 rounded-xl border-0 bg-[#0A1128] px-5 py-3 text-xs font-bold text-white outline-none transition-colors hover:bg-[#16224a] focus-visible:ring-2 focus-visible:ring-[#D4F53C]"
           >
             <X class="h-4 w-4" />
-            Clear Filters
+            Reset Filters
           </button>
         </div>
       </div>
@@ -891,14 +893,14 @@ const retryCurrentView = () => {
         <div class="flex items-end justify-between gap-4">
           <div>
             <h2 class="text-xl font-extrabold tracking-tight text-[#0A1128] sm:text-2xl">
-              {{ activeTab === 'restaurants' ? 'Available Dishes & Meals' : 'Available Products' }}
+              {{ activeTab === 'restaurants' ? 'Meals & Dishes' : 'Items You Can Buy' }}
             </h2>
             <p class="mt-1 text-xs font-medium text-gray-500">
-              Add items directly to your cart or tap a vendor badge to open the full storefront.
+              Add straight to your cart or tap a shop name to see everything they sell.
             </p>
           </div>
           <span class="shrink-0 rounded-full bg-[#0A1128] px-3.5 py-1.5 text-xs font-extrabold text-[#D4F53C]">
-            {{ marketplaceProducts.length }} {{ activeTab === 'restaurants' ? 'dishes' : 'items' }}
+            {{ marketplaceProducts.length }} {{ activeTab === 'restaurants' ? 'meals' : 'items' }}
           </span>
         </div>
 
@@ -930,13 +932,13 @@ const retryCurrentView = () => {
             aria-live="polite"
           >
             <Loader2 class="h-4 w-4 animate-spin text-[#0A1128]" />
-            <span>Loading more {{ activeTab === 'restaurants' ? 'dishes' : 'items' }}...</span>
+            <span>Loading more {{ activeTab === 'restaurants' ? 'meals' : 'items' }}...</span>
           </div>
           <p
             v-else-if="!hasMoreProducts"
             class="text-xs font-medium text-gray-400"
           >
-            You've reached the end of available {{ activeTab === 'restaurants' ? 'dishes' : 'items' }}.
+            That's all of them for now.
           </p>
         </div>
 
@@ -950,10 +952,10 @@ const retryCurrentView = () => {
           </div>
           <div class="space-y-1.5">
             <h4 class="text-base font-extrabold text-[#0A1128]">
-              No {{ activeTab === 'restaurants' ? 'Dishes' : 'Items' }} Found
+              No {{ activeTab === 'restaurants' ? 'Meals' : 'Items' }} Found
             </h4>
             <p class="mx-auto max-w-xs text-xs font-medium leading-relaxed text-gray-500">
-              We couldn't locate any available items matching your filters right now.
+              No items matched your search or filters right now.
             </p>
           </div>
           <button
@@ -962,7 +964,7 @@ const retryCurrentView = () => {
             class="inline-flex cursor-pointer items-center gap-2 rounded-xl border-0 bg-[#0A1128] px-5 py-3 text-xs font-bold text-white outline-none transition-colors hover:bg-[#16224a] focus-visible:ring-2 focus-visible:ring-[#D4F53C]"
           >
             <X class="h-4 w-4" />
-            Clear Filters
+            Reset Filters
           </button>
         </div>
       </div>
