@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useCookie, useRouter } from '#app'
-import { LogOut, User, Settings, ShieldCheck, Map } from '@lucide/vue'
+import { LogOut, User, Settings, ShieldCheck, Map, Banknote } from '@lucide/vue'
 import { useWebPush } from '~/composables/useWebPush'
 
 const { registerServiceWorker } = useWebPush()
@@ -53,6 +53,9 @@ const handleLogout = async (): Promise<void> => {
                   <!-- <NuxtLink to="/rider/map" @click="isDropdownOpen = false" class="flex items-center px-4 py-3 text-xs font-black uppercase tracking-wider text-gray-700 hover:bg-gray-50 transition">
                       <Map class="w-4 h-4 mr-3 text-[#0A1128]" /> Delivery Map
                   </NuxtLink> -->
+                  <NuxtLink to="/rider/payouts" @click="isDropdownOpen = false" class="flex items-center px-4 py-3 text-xs font-black uppercase tracking-wider text-gray-700 hover:bg-gray-50 transition">
+                      <Banknote class="w-4 h-4 mr-3 text-gray-400" /> Payouts
+                  </NuxtLink>
                   <NuxtLink to="/rider/settings" @click="isDropdownOpen = false" class="flex items-center px-4 py-3 text-xs font-black uppercase tracking-wider text-gray-700 hover:bg-gray-50 transition">
                       <Settings class="w-4 h-4 mr-3 text-gray-400" /> Settings
                   </NuxtLink>

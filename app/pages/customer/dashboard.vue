@@ -213,11 +213,7 @@ const orderHistoryList = computed(() => {
 // Customer actions
 // -----------------------------------------------------------------------------
 const handleAddFundsClick = () => {
-  triggerAlert(
-    'Wallet Top-up',
-    'Online wallet top-up gateway integration is coming soon! Referral rewards will accumulate in your balance automatically.',
-    'success'
-  )
+  navigateTo('/customer/wallet')
 }
 
 const copyReferralCode = async () => {

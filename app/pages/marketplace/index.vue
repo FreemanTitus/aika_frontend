@@ -146,6 +146,12 @@ let observer: IntersectionObserver | null = null
 let vendorLoadTimer: ReturnType<typeof setTimeout> | null = null
 
 const PAGE_LIMIT = 24
+const SEARCH_MIN_LENGTH = 2
+
+const minPrice = ref<string>('')
+const maxPrice = ref<string>('')
+const searchRawLoaded = ref<number>(0)
+const searchTotal = ref<number>(0)
 
 type MarketTab = 'restaurants' | 'ecommerce' | 'others'
 type EcommerceCategoryKey = 'gadgets' | 'apparel' | 'appliances' | 'beauty'
@@ -213,6 +219,15 @@ const switchViewMode = (mode: ViewMode): void => {
   }
 }
 
+const isServerSearch = (): boolean => searchQuery.value.trim().length >= SEARCH_MIN_LENGTH
+
+const businessTypeMatchesTab = (item: any): boolean => {
+  const type = String(item?.vendor?.business_type || '').toLowerCase().trim()
+  if (activeTab.value === 'restaurants') return type === 'restaurant'
+  if (activeTab.value === 'ecommerce') return ['e_commerce', 'ecommerce', 'general'].includes(type)
+  return !['restaurant', 'e_commerce', 'ecommerce', 'general'].includes(type)
+}
+
 const fetchProducts = async ({ append = false, reset = false } = {}) => {
   if (append && (loadingMoreProducts.value || productsPending.value || !hasMoreProducts.value)) {
     return
@@ -229,6 +244,46 @@ const fetchProducts = async ({ append = false, reset = false } = {}) => {
   const authToken = useCookie('auth_token')
 
   try {
+    if (isServerSearch()) {
+      const searchParams: Record<string, any> = {
+        q: searchQuery.value.trim(),
+        page: append ? Math.floor(searchRawLoaded.value / PAGE_LIMIT) + 1 : 1,
+        page_size: PAGE_LIMIT
+      }
+      if (selectedLocationId.value) searchParams.customer_location_id = selectedLocationId.value
+      if (selectedEcommerceCategory.value && activeTab.value === 'ecommerce') {
+        searchParams.category = selectedEcommerceCategory.value
+      }
+      if (minPrice.value !== '' && Number(minPrice.value) >= 0) searchParams.min_price = Number(minPrice.value)
+      if (maxPrice.value !== '' && Number(maxPrice.value) >= 0) searchParams.max_price = Number(maxPrice.value)
+
+      const searchRes: any = await $fetch(`${apiBase}/api/v1/marketplace/products/search`, {
+        method: 'GET',
+        params: searchParams,
+        headers: {
+          'ngrok-skip-browser-warning': 'true',
+          ...(authToken.value ? { Authorization: `Bearer ${authToken.value}` } : {})
+        }
+      })
+
+      const rawSearchItems: any[] = searchRes?.data?.items || []
+      searchRawLoaded.value = (append ? searchRawLoaded.value : 0) + rawSearchItems.length
+      searchTotal.value = Number(searchRes?.data?.total_count || 0)
+      const matched: any[] = rawSearchItems.filter(businessTypeMatchesTab).map(normalizeProductItem)
+
+      if (append) {
+        const existingIds = new Set(productItems.value.map(i => String(i.id)))
+        productItems.value = [...productItems.value, ...matched.filter(i => !existingIds.has(String(i.id)))]
+      } else {
+        productItems.value = matched
+      }
+      hasMoreProducts.value = rawSearchItems.length >= PAGE_LIMIT && searchRawLoaded.value < searchTotal.value
+      return
+    }
+
+    searchRawLoaded.value = 0
+    searchTotal.value = 0
+
     const queryParams: Record<string, any> = {
       business_type: activeTab.value,
       limit: PAGE_LIMIT,
@@ -489,6 +544,14 @@ watch([viewMode, loadMoreSentinel, () => filteredVendors.value.length, () => mar
 })
 
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
+watch([minPrice, maxPrice], () => {
+  if (viewMode.value !== 'products' || !isServerSearch()) return
+  if (searchDebounce) clearTimeout(searchDebounce)
+  searchDebounce = setTimeout(() => {
+    fetchProducts({ reset: true })
+  }, 400)
+})
+
 watch(searchQuery, () => {
   visibleVendorLimit.value = VENDOR_BATCH_SIZE
   if (viewMode.value !== 'products') return
@@ -521,12 +584,16 @@ const hasActiveFilters = computed(
   () =>
     !!searchQuery.value.trim() ||
     !!selectedEcommerceCategory.value ||
+    minPrice.value !== '' ||
+    maxPrice.value !== '' ||
     openNowOnly.value ||
     featuredOnly.value
 )
 
 const clearFilters = (): void => {
   searchQuery.value = ''
+  minPrice.value = ''
+  maxPrice.value = ''
   selectedEcommerceCategory.value = null
   openNowOnly.value = false
   featuredOnly.value = false
@@ -724,6 +791,28 @@ const retryCurrentView = () => {
               <Sparkles :class="featuredOnly ? 'text-[#D4F53C]' : 'text-gray-400'" class="h-3.5 w-3.5" />
               Popular picks
             </button>
+
+            <div v-if="viewMode === 'products' && isServerSearch()" class="inline-flex items-center gap-1.5">
+              <input
+                v-model="minPrice"
+                type="number"
+                min="0"
+                inputmode="numeric"
+                placeholder="Min ₦"
+                aria-label="Minimum price"
+                class="w-20 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-[11px] font-bold text-[#0A1128] outline-none focus:border-[#0A1128]"
+              />
+              <span class="text-[11px] font-bold text-gray-400">–</span>
+              <input
+                v-model="maxPrice"
+                type="number"
+                min="0"
+                inputmode="numeric"
+                placeholder="Max ₦"
+                aria-label="Maximum price"
+                class="w-20 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-[11px] font-bold text-[#0A1128] outline-none focus:border-[#0A1128]"
+              />
+            </div>
 
             <button
               v-if="hasActiveFilters"

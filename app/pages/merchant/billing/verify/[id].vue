@@ -1,7 +1,7 @@
 <!-- pages/merchant/billing/verify/[id].vue -->
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useRoute, useRouter, useCookie, useRuntimeConfig } from '#app'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter, useNuxtApp } from '#app'
 import { CheckCircle2, AlertCircle, Loader2, ArrowRight } from '@lucide/vue'
 
 definePageMeta({
@@ -9,37 +9,46 @@ definePageMeta({
   middleware: 'auth'
 })
 
-const config = useRuntimeConfig()
-const apiBase = config.public.apiBase
+const { $api } = useNuxtApp()
 
 const route = useRoute()
 const router = useRouter()
-const authToken = useCookie('auth_token')
 
-const invoiceId = route.params.id as string
+const invoiceId = String(route.params.id || '').trim()
 
 const verificationStatus = ref<'verifying' | 'success' | 'error'>('verifying')
-const message = ref('Contacting OPay secure gateway to verify transaction status...')
+const errorKind = ref<'failed' | 'unauthorized' | 'forbidden' | 'missing'>('failed')
+const message = ref('Contacting the secure payment gateway to verify transaction status...')
+
+const errorTitle = computed(() => {
+  if (errorKind.value === 'unauthorized') return 'Session Expired'
+  if (errorKind.value === 'forbidden') return 'Access Denied'
+  if (errorKind.value === 'missing') return 'Invoice Not Found'
+  return 'Verification Failed'
+})
 
 // Execute verification request on mount with explicit headers
 const verifyPayment = async () => {
   verificationStatus.value = 'verifying'
-  message.value = 'Contacting OPay secure gateway to verify transaction status...'
+  message.value = 'Contacting the secure payment gateway to verify transaction status...'
+
+  if (!/^\d+$/.test(invoiceId)) {
+    verificationStatus.value = 'error'
+    errorKind.value = 'missing'
+    message.value = 'This verification link is not valid.'
+    return
+  }
 
   try {
-    const response: any = await $fetch(`${apiBase}/api/v1/payment/billing/verify/${invoiceId}`, {
-      method: 'POST',
-      headers: {
-        'ngrok-skip-browser-warning': 'true',
-        ...(authToken.value ? { Authorization: `Bearer ${authToken.value}` } : {})
-      }
-    })
+    const response: any = await $api(`/api/v1/payment/billing/verify/${invoiceId}`, { method: 'POST' })
 
     verificationStatus.value = 'success'
     message.value = response?.message || 'Payment verified successfully! Your corporate tier has been upgraded.'
   } catch (err: any) {
+    const status = apiStatus(err)
     verificationStatus.value = 'error'
-    message.value = err?.data?.detail || 'Payment verification failed or was declined by the gateway.'
+    errorKind.value = status === 401 ? 'unauthorized' : status === 403 ? 'forbidden' : status === 404 ? 'missing' : 'failed'
+    message.value = apiErrorMessage(err, 'Payment verification failed or was declined by the gateway.')
   }
 }
 
@@ -49,6 +58,10 @@ onMounted(() => {
 
 const goToBilling = () => {
   router.push('/merchant/billing')
+}
+
+const signInAgain = () => {
+  router.push({ path: '/auth/login', query: { redirect: route.fullPath } })
 }
 </script>
 
@@ -94,12 +107,21 @@ const goToBilling = () => {
           <AlertCircle :size="32" />
         </div>
         <div class="space-y-1">
-          <h1 class="text-xl font-black text-gray-900 tracking-tight">Verification Failed</h1>
+          <h1 class="text-xl font-black text-gray-900 tracking-tight">{{ errorTitle }}</h1>
           <p class="text-xs text-rose-700 font-bold leading-relaxed px-4">{{ message }}</p>
         </div>
 
         <div class="pt-4">
           <button 
+            v-if="errorKind === 'unauthorized'"
+            @click="signInAgain"
+            class="w-full py-3.5 bg-indigo-600 text-white text-xs font-bold rounded-2xl shadow-md hover:bg-indigo-700 transition-all flex items-center justify-center gap-2 cursor-pointer outline-none border-0"
+          >
+            Sign In Again
+            <ArrowRight :size="14" />
+          </button>
+          <button 
+            v-else
             @click="goToBilling"
             class="w-full py-3.5 bg-gray-900 text-white text-xs font-bold rounded-2xl shadow-md hover:bg-gray-800 transition-all flex items-center justify-center gap-2 cursor-pointer outline-none border-0"
           >

@@ -471,7 +471,7 @@ onBeforeUnmount(stopBrowserGeolocation)
         </div>
         <div class="pt-2">
           <NuxtLink
-            to="/rider/preferences"
+            to="/rider/settings"
             class="inline-flex items-center gap-2 bg-[#0A1128] text-white px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-wider shadow-lg"
           >
             <Settings class="w-4 h-4" /> Configure Payout Settings
@@ -506,7 +506,7 @@ onBeforeUnmount(stopBrowserGeolocation)
                 <span :class="isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'" class="h-1.5 w-1.5 rounded-full"></span>
                 {{ isConnected ? 'Live' : 'Sync' }}
               </span>
-              <NuxtLink to="/rider/preferences" class="bg-white/10 hover:bg-white/20 p-2.5 rounded-2xl text-white transition">
+              <NuxtLink to="/rider/settings" class="bg-white/10 hover:bg-white/20 p-2.5 rounded-2xl text-white transition">
                 <Settings class="w-4 h-4" />
               </NuxtLink>
             </div>

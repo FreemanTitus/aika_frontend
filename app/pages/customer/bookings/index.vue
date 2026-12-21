@@ -1,7 +1,7 @@
 <!-- pages/customer/bookings/index.vue -->
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRoute, useCookie, useRuntimeConfig } from '#app'
+import { useRoute, useCookie, useRuntimeConfig, useNuxtApp } from '#app'
 import {
   RefreshCw,
   MapPin,
@@ -21,6 +21,7 @@ import {
   Star,
   RotateCcw,
   Loader2,
+  CreditCard,
   X
 } from '@lucide/vue'
 
@@ -35,6 +36,7 @@ const apiBase = (config.public.apiBase || '').replace(/\/+$/, '')
 const DISPATCH_PREFIX = '/api/v1/dispatch'
 
 const authToken = useCookie('auth_token')
+const { $api } = useNuxtApp()
 
 interface BookingItem {
   booking_reference: string
@@ -52,6 +54,7 @@ interface BookingItem {
   assigned_rider_id?: number | string | null
   assigned_rider_name?: string | null
   assigned_rider_phone?: string | null
+  is_paid?: boolean
   created_at: string
   booking_type: 'ride' | 'package' | 'package_delivery' | 'delivery' | string
 }
@@ -63,6 +66,8 @@ const selectedFilter = ref<'all' | 'package' | 'ride'>('all')
 const searchQuery = ref<string>('')
 const copiedRef = ref<string | null>(null)
 const cancellingRef = ref<string | null>(null)
+const payingRef = ref<string | null>(null)
+const paidByRef = ref<Record<string, boolean>>({})
 
 // Live tracking state (top lookup + per-card inline tracker)
 const trackInput = ref<string>(
@@ -202,6 +207,7 @@ const fetchBookings = async () => {
       }
     })
     bookings.value = res?.data || res || []
+    hydratePaymentState()
   } catch (err: any) {
     console.error('Bookings fetch error:', err)
     error.value = err
@@ -211,22 +217,77 @@ const fetchBookings = async () => {
   }
 }
 
+const isPaid = (item: BookingItem): boolean | undefined =>
+  item.is_paid ?? paidByRef.value[item.booking_reference]
+
+const isActiveStatus = (status: string): boolean =>
+  ['pending', 'assigned', 'in_transit'].includes((status || '').toLowerCase())
+
+const canCancel = (item: BookingItem): boolean =>
+  ['pending', 'assigned'].includes((item.status || '').toLowerCase())
+
+const canPay = (item: BookingItem): boolean =>
+  isActiveStatus(item.status) && isPaid(item) !== true && Number(item.fare_amount) > 0
+
+const hydratePaymentState = async () => {
+  const targets = bookings.value
+    .filter((item) => isActiveStatus(item.status) && item.is_paid === undefined)
+    .slice(0, 12)
+  const results = await Promise.allSettled(
+    targets.map((item) => $api<any>(`${DISPATCH_PREFIX}/track/${encodeURIComponent(item.booking_reference)}`))
+  )
+  const next = { ...paidByRef.value }
+  results.forEach((result, index) => {
+    const target = targets[index]
+    if (target && result.status === 'fulfilled') next[target.booking_reference] = !!result.value?.is_paid
+  })
+  paidByRef.value = next
+}
+
+const payBooking = async (item: BookingItem) => {
+  if (payingRef.value) return
+  payingRef.value = item.booking_reference
+
+  try {
+    const res: any = await $api(`${DISPATCH_PREFIX}/pay/${encodeURIComponent(item.booking_reference)}`, {
+      method: 'POST'
+    })
+    if (res?.checkout_url) {
+      window.location.href = res.checkout_url
+      return
+    }
+    showPopup('Could not start the payment. Please try again.', 'error')
+  } catch (err: any) {
+    const status = apiStatus(err)
+    if (status === 400 && /already been paid/i.test(String(err?.data?.message || ''))) {
+      paidByRef.value = { ...paidByRef.value, [item.booking_reference]: true }
+      showPopup('This booking has already been paid for.', 'success')
+    } else if (status !== 401) {
+      showPopup(apiErrorMessage(err, 'Unable to start payment for this booking.'), 'error')
+    }
+  } finally {
+    payingRef.value = null
+  }
+}
+
 const cancelPendingBooking = async (item: BookingItem) => {
   if (cancellingRef.value) return
   cancellingRef.value = item.booking_reference
+  const wasPaid = isPaid(item) === true
 
   try {
-    await $fetch(`${apiBase}${DISPATCH_PREFIX}/booking/${encodeURIComponent(item.booking_reference)}/cancel`, {
-      method: 'POST',
-      headers: {
-        'ngrok-skip-browser-warning': 'true',
-        ...(authToken.value ? { Authorization: `Bearer ${authToken.value}` } : {})
-      }
-    })
-    showPopup(`Booking #${item.booking_reference} cancelled.`, 'success')
+    await $api(`${DISPATCH_PREFIX}/cancel/${encodeURIComponent(item.booking_reference)}`, { method: 'POST' })
+    showPopup(
+      wasPaid
+        ? `Booking #${item.booking_reference} cancelled. A refund request has been opened for review.`
+        : `Booking #${item.booking_reference} cancelled.`,
+      'success'
+    )
     await fetchBookings()
   } catch (err: any) {
-    showPopup(err?.data?.detail || err?.data?.message || 'Unable to cancel this booking.', 'error')
+    if (apiStatus(err) !== 401) {
+      showPopup(apiErrorMessage(err, 'Unable to cancel this booking.'), 'error')
+    }
   } finally {
     cancellingRef.value = null
   }
@@ -803,9 +864,29 @@ const isTerminalStatus = (status: string) => {
               </span>
 
               <div class="flex flex-wrap items-center gap-2">
-                <!-- Cancel button for unassigned pending bookings -->
+                <span
+                  v-if="isActiveStatus(item.status) && isPaid(item) === true"
+                  class="inline-flex items-center gap-1 rounded-xl bg-emerald-50 text-emerald-700 px-3 py-2 text-[11px] font-black uppercase tracking-wider"
+                >
+                  <Check class="w-3 h-3" />
+                  <span>Paid</span>
+                </span>
+
                 <button
-                  v-if="item.status?.toLowerCase() === 'pending'"
+                  v-if="canPay(item)"
+                  type="button"
+                  :disabled="payingRef === item.booking_reference"
+                  @click="payBooking(item)"
+                  class="inline-flex items-center gap-1 rounded-xl bg-[#0A1128] hover:bg-[#111827] text-white px-3 py-2 text-[11px] font-black uppercase tracking-wider transition cursor-pointer border-0 disabled:opacity-50"
+                >
+                  <Loader2 v-if="payingRef === item.booking_reference" class="w-3 h-3 animate-spin" />
+                  <CreditCard v-else class="w-3 h-3" />
+                  <span>Pay fare</span>
+                </button>
+
+                <!-- Cancel button for pending or assigned bookings -->
+                <button
+                  v-if="canCancel(item)"
                   type="button"
                   :disabled="cancellingRef === item.booking_reference"
                   @click="cancelPendingBooking(item)"

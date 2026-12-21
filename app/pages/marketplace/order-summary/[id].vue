@@ -36,6 +36,8 @@ interface OrderSummaryPayload {
   item_total: number
   delivery_charge: number
   total_price: number
+  promo_code?: string | null
+  promo_discount?: number | null
   order_status: string
   items: Array<{
     product_id: string
@@ -236,6 +238,10 @@ const triggerReceiptDownload = async () => {
           <div class="flex justify-between items-center calc-row">
             <span class="font-medium text-gray-400">Logistics Delivery Fee</span>
             <span class="font-black text-[#0A1128]">{{ formatCurrency(payload.delivery_charge) }}</span>
+          </div>
+          <div v-if="Number(payload.promo_discount || 0) > 0" class="flex justify-between items-center calc-row">
+            <span class="font-medium text-emerald-700">Promo{{ payload.promo_code ? ` (${payload.promo_code})` : '' }}</span>
+            <span class="font-black text-emerald-700">-{{ formatCurrency(Number(payload.promo_discount)) }}</span>
           </div>
           <hr class="border-gray-200/60 print-hr">
           <div class="flex justify-between text-base font-black text-[#0A1128] pt-1 final-total-row">

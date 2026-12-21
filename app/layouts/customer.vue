@@ -18,6 +18,7 @@ import {
   Minus,
   UtensilsCrossed,
   Bell,
+  Wallet,
 } from '@lucide/vue'
 import { useWebPush } from '~/composables/useWebPush'
 import { useCart } from '~/composables/useCart'
@@ -192,6 +193,12 @@ const customerNavigation = [
     to: '/customer/bookings',
     icon: Bike,
     tone: 'lime',
+  },
+  {
+    label: 'Wallet',
+    to: '/customer/wallet',
+    icon: Wallet,
+    tone: 'emerald',
   },
   {
     label: 'Support & Disputes',

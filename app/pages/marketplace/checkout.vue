@@ -49,6 +49,11 @@ const needsArea = ref(false)
 
 const primaryVendorId = computed(() => cartItems.value?.[0]?.storeId || null)
 
+const promoInput = ref('')
+const appliedPromo = ref('')
+const promoQuote = ref({ promo_code: null as string | null, promo_discount: 0, promo_valid: false, promo_message: '' })
+const promoDiscount = computed(() => (promoQuote.value.promo_valid ? Number(promoQuote.value.promo_discount || 0) : 0))
+
 // The area the checkout will send: saved hub (by id when known) or the one picked manually.
 const activeBaseLocation = computed(() => {
   const raw = useSavedAddress.value
@@ -58,7 +63,7 @@ const activeBaseLocation = computed(() => {
 })
 
 const cartFingerprint = computed(() =>
-  `${primaryVendorId.value}|${(deliveryAddress.value || '').trim()}|${activeBaseLocation.value}|` +
+  `${primaryVendorId.value}|${(deliveryAddress.value || '').trim()}|${activeBaseLocation.value}|${appliedPromo.value}|` +
   cartItems.value.map(i => `${i.id}:${i.quantity}`).sort().join(',')
 )
 
@@ -135,7 +140,7 @@ const deliveryFeeLabel = computed(() => {
 
 const estimatedFinalTotal = computed(() => {
   if (needsArea.value) return cartTotal.value
-  return cartTotal.value + Number(deliveryQuoteData.value.net_delivery_fee || 0)
+  return Math.max(0, cartTotal.value + Number(deliveryQuoteData.value.net_delivery_fee || 0) - promoDiscount.value)
 })
 
 const backendHost = `${apiBase}`
@@ -313,12 +318,19 @@ const fetchDeliveryQuote = async () => {
         latitude: customerLatitude.value,
         longitude: customerLongitude.value,
         base_location: activeBaseLocation.value,
-        items: cartItems.value.map(i => ({ product_id: String(i.id), quantity: i.quantity, price_at_order: i.price }))
+        items: cartItems.value.map(i => ({ product_id: String(i.id), quantity: i.quantity, price_at_order: i.price })),
+        ...(appliedPromo.value ? { promo_code: appliedPromo.value } : {})
       }
     })
     needsArea.value = res?.status === 'needs_area'
     deliveredBy.value = normalizeDeliveredBy(res)
     quoteNotice.value = res?.message || ''
+    promoQuote.value = {
+      promo_code: res?.promo_code ?? null,
+      promo_discount: Number(res?.promo_discount || 0),
+      promo_valid: !!res?.promo_valid,
+      promo_message: res?.promo_message || ''
+    }
 
     if (res && !needsArea.value) {
       const rawFee = deliveredBy.value === 'vendor'
@@ -344,6 +356,20 @@ const fetchDeliveryQuote = async () => {
   }
 }
 
+const applyPromo = async () => {
+  const code = promoInput.value.trim().toUpperCase()
+  if (!code) return
+  appliedPromo.value = code
+  await fetchDeliveryQuote()
+}
+
+const removePromo = async () => {
+  appliedPromo.value = ''
+  promoInput.value = ''
+  promoQuote.value = { promo_code: null, promo_discount: 0, promo_valid: false, promo_message: '' }
+  await fetchDeliveryQuote()
+}
+
 const handleFinalCheckoutSubmit = async () => {
   if (isSubmittingOrder.value || !primaryVendorId.value) return
   isSubmittingOrder.value = true
@@ -356,7 +382,8 @@ const handleFinalCheckoutSubmit = async () => {
     base_location: resolvedBaseLocation,
     latitude: customerLatitude.value,
     longitude: customerLongitude.value,
-    items: cartItems.value.map(i => ({ product_id: String(i.id), quantity: i.quantity, price_at_order: i.price }))
+    items: cartItems.value.map(i => ({ product_id: String(i.id), quantity: i.quantity, price_at_order: i.price })),
+    ...(appliedPromo.value && promoQuote.value.promo_valid ? { promo_code: appliedPromo.value } : {})
   }
 
   try {
@@ -399,6 +426,7 @@ const handleFinalCheckoutSubmit = async () => {
       resetCheckoutKey()
       syncPendingSessionState()
     }
+    if (appliedPromo.value && /promo/i.test(String(err?.data?.detail || ''))) fetchDeliveryQuote()
     triggerErrorPopup(
       'Checkout Interruption',
       err?.data?.detail || err?.message || 'Payment gateway connection failed. If your network dropped, retry with the same checkout session or check your orders.'
@@ -577,6 +605,38 @@ const triggerErrorPopup = (t: string, d: string) => { errorMessageTitle.value = 
                 <Wallet class="w-3.5 h-3.5 text-emerald-600" /> Wallet/Referral Credit applied:
               </span>
               <span class="font-mono font-black">-{{ formatMoney(deliveryQuoteData.wallet_applied_to_delivery) }}</span>
+            </div>
+
+            <div v-if="!needsArea" class="space-y-2">
+              <div v-if="appliedPromo" class="flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs"
+                :class="promoQuote.promo_valid ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'">
+                <div class="min-w-0">
+                  <p class="font-black uppercase tracking-wider truncate">{{ appliedPromo }}</p>
+                  <p class="font-medium text-[11px]">{{ promoQuote.promo_message || (promoQuote.promo_valid ? 'Promo applied.' : 'This code cannot be applied.') }}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span v-if="promoQuote.promo_valid" class="font-mono font-black">-{{ formatMoney(promoDiscount) }}</span>
+                  <button type="button" @click="removePromo" class="text-[11px] font-black uppercase underline cursor-pointer bg-transparent border-0 p-0">Remove</button>
+                </div>
+              </div>
+              <div v-else class="flex items-center gap-2">
+                <input
+                  v-model="promoInput"
+                  type="text"
+                  maxlength="50"
+                  placeholder="Promo code"
+                  @keyup.enter="applyPromo"
+                  class="flex-1 min-w-0 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs font-bold uppercase text-[#0A1128] placeholder-gray-400 outline-none focus:border-[#0A1128] focus:bg-white"
+                />
+                <button
+                  type="button"
+                  @click="applyPromo"
+                  :disabled="!promoInput.trim()"
+                  class="rounded-xl bg-[#0A1128] px-4 py-2.5 text-xs font-black text-white cursor-pointer border-0 outline-none disabled:opacity-40"
+                >
+                  Apply
+                </button>
+              </div>
             </div>
 
             <div class="pt-6 border-t border-gray-100 flex justify-between items-center">

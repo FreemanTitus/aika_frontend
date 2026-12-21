@@ -334,6 +334,9 @@ const handleLogout = async (): Promise<void> => {
                     <NuxtLink to="/admin/tracking" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
                       <Navigation class="w-4 h-4 text-gray-400" /> Track Map
                     </NuxtLink>
+                    <NuxtLink to="/admin/bookings" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
+                      <Bike class="w-4 h-4 text-gray-400" /> Bookings
+                    </NuxtLink>
                     <NuxtLink to="/admin/locations" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
                       <MapPin class="w-4 h-4 text-gray-400" /> Coverage Areas
                     </NuxtLink>
@@ -457,6 +460,9 @@ const handleLogout = async (): Promise<void> => {
               </NuxtLink>
               <NuxtLink to="/admin/tracking" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
                 <Navigation class="w-4 h-4 text-gray-400" /> Track Map
+              </NuxtLink>
+              <NuxtLink to="/admin/bookings" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
+                <Bike class="w-4 h-4 text-gray-400" /> Bookings
               </NuxtLink>
               <NuxtLink to="/admin/locations" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 hover:text-[#0A1128] transition" active-class="bg-[#0A1128] text-white hover:bg-[#0A1128] hover:text-white">
                 <MapPin class="w-4 h-4 text-gray-400" /> Coverage Areas
